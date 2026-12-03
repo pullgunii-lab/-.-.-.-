@@ -1,0 +1,1128 @@
+<title>방영과 서열전쟁</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Do+Hyeon&family=Noto+Sans+KR:wght@400;700;900&family=Press+Start+2P&display=swap">
+<style>
+/* Layout: one centered 960px game frame; every screen is a stack of pixel-bordered panels on a night-campus backdrop */
+:root{
+  --bg:#0c0d20; --panel:#14163a; --panel2:#1e2150; --line:#4048a8;
+  --gold:#ffc933; --text:#eef0ff; --mut:#9ea4d6; --red:#ff4466; --green:#4be37a; --blue:#58b8ff; --purple:#b07cff;
+  --hd:'Do Hyeon','Noto Sans KR',sans-serif; --bd:'Noto Sans KR',system-ui,sans-serif; --px:'Press Start 2P','Do Hyeon',monospace;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--text);font-family:var(--bd);font-size:15px;line-height:1.5;
+  padding-left:max(12px,env(safe-area-inset-left,0px));padding-right:max(12px,env(safe-area-inset-right,0px));padding-block:12px;min-height:100vh}
+button{font:inherit;color:inherit;cursor:pointer}
+canvas{image-rendering:pixelated;image-rendering:crisp-edges}
+#stage{max-width:960px;margin:34px auto 0;position:relative}
+.px{font-family:var(--px);letter-spacing:.04em}
+.hd{font-family:var(--hd);font-weight:400}
+.box{background:var(--panel);border:3px solid var(--line);box-shadow:0 0 0 3px var(--bg),0 0 0 5px #2a2f78;padding:12px 14px;min-width:0}
+.btn{background:var(--panel2);border:3px solid var(--line);padding:10px 14px;font-family:var(--hd);font-size:18px;text-align:center;min-width:0;transition:transform .08s,background .15s}
+.btn:hover:not(:disabled){background:#2b2f70;transform:translateY(-1px)}
+.btn:focus-visible,.card:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.btn.gold{background:var(--gold);color:#2a1d00;border-color:#fff3b0}
+.btn.gold:hover:not(:disabled){background:#ffd75e}
+.btn.red{background:#5a1630;border-color:var(--red)}
+.btn:disabled{opacity:.35;cursor:not-allowed}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.col{display:flex;flex-direction:column;gap:10px}
+.grow{flex:1;min-width:0}
+h2.hd{font-size:28px;margin:0 0 8px;color:var(--gold)}
+.sub{color:var(--mut);font-size:13px}
+.topbar{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px}
+#snd{position:fixed;right:max(8px,env(safe-area-inset-right,0px));top:calc(8px + env(safe-area-inset-top,0px));z-index:50;padding:4px 10px;font-size:13px}
+.bgpix{background-size:cover;background-position:center bottom;image-rendering:pixelated}
+
+/* main */
+.main{position:relative;min-height:600px;overflow:hidden;border:3px solid var(--line);display:flex;flex-direction:column;align-items:center;padding:22px 14px 0}
+.crown{font-size:34px;color:var(--gold);text-shadow:0 0 14px #ffb300}
+.eng{font-family:var(--px);font-size:clamp(11px,2.6vw,20px);color:#a9e4ff;text-shadow:3px 3px 0 #1a2a6a;margin-top:2px;text-align:center}
+.logo{font-family:var(--hd);font-size:clamp(40px,10vw,84px);color:var(--gold);text-shadow:4px 4px 0 #7a4a00,0 0 24px #ffb30088;line-height:1.05;margin:4px 0;text-align:center}
+.slogan{font-size:13px;color:#d6d9ff;text-align:center;text-shadow:0 1px 3px #000;margin-bottom:14px}
+.menu6{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;width:min(340px,100%);position:relative;z-index:2}
+.menu6 .btn:not(.gold){background:#12143aee}
+.menu6 .btn.gold{grid-column:1/-1;font-size:22px}
+.crowd{margin-top:auto;display:flex;justify-content:center;align-items:flex-end;width:100%;gap:0;padding-top:16px}
+.crowd canvas{width:14%;max-width:120px;height:auto;margin:0 -1%}
+.crowd canvas:nth-child(even){margin-bottom:-2px}
+
+/* char select */
+.cards{display:grid;grid-template-columns:repeat(6,1fr);gap:8px}
+.card{position:relative;background:var(--panel);border:3px solid var(--cc);padding:6px 4px 8px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:2px;min-width:0}
+.card.sel{background:var(--panel2);box-shadow:0 0 0 3px var(--cc),0 0 18px var(--cc)}
+.card canvas{width:86%;height:auto;max-width:96px}
+.card .rk{font-family:var(--px);font-size:9px;color:var(--cc)}
+.card .nm{font-family:var(--hd);font-size:18px}
+.card .lv{font-size:11px;color:var(--mut)}
+.detail{display:grid;grid-template-columns:150px 1fr;gap:14px;margin-top:12px}
+.detail .pt{background:#0a0b1c;border:3px solid var(--line);display:flex;align-items:flex-end;justify-content:center;padding:6px}
+.detail .pt canvas{width:100%;max-width:140px;height:auto}
+.bar{height:12px;background:#0a0b1c;border:2px solid #000;position:relative;overflow:hidden;min-width:0}
+.bar i{display:block;height:100%;background:var(--green);transition:width .5s}
+.bar.sp i{background:var(--blue)}
+.stat{display:grid;grid-template-columns:44px 1fr 44px;gap:8px;align-items:center;font-size:13px}
+.skl{display:grid;grid-template-columns:1fr auto;gap:2px 10px;background:#0a0b1c;border:2px solid #2a2f78;padding:6px 10px;font-size:13px}
+.skl b{font-family:var(--hd);font-weight:400;font-size:17px}
+.skl .r{text-align:right;color:var(--gold);font-size:12px}
+.skl .d{grid-column:1/-1;color:var(--mut);font-size:12px}
+.tag{display:inline-block;font-size:11px;padding:0 6px;border:1px solid currentColor;margin-left:6px}
+
+/* callout */
+.callgrid{display:grid;grid-template-columns:260px 1fr;gap:14px}
+.crow{display:flex;align-items:center;gap:10px;padding:6px 10px;border:3px solid var(--line);background:var(--panel);width:100%;text-align:left}
+.crow canvas{width:42px;height:auto;flex:none}
+.crow .n{font-family:var(--hd);font-size:20px;flex:1}
+.crow .st{font-size:12px;padding:2px 10px;border:2px solid var(--line);background:#0a0b1c}
+.crow.ok .st{color:var(--green);border-color:var(--green)}
+.crow.expel{border-color:var(--red)}.crow.expel .st{color:var(--red);border-color:var(--red)}
+.crow.ignore .st{color:#ffd35a;border-color:#ffd35a}
+.crow.no{opacity:.4;cursor:not-allowed}
+.crow:hover:not(.no){background:var(--panel2)}
+.rules{font-size:13px;padding-left:16px;margin:6px 0 0}
+.rules li{margin:3px 0}
+
+/* battle */
+.arena{position:relative;aspect-ratio:16/10;border:3px solid var(--line);overflow:hidden;background-size:cover;background-position:center bottom;image-rendering:pixelated}
+.arena.shake{animation:shk .35s}
+@keyframes shk{0%,100%{transform:translate(0)}20%{transform:translate(-7px,4px)}40%{transform:translate(6px,-5px)}60%{transform:translate(-5px,-3px)}80%{transform:translate(4px,3px)}}
+.arena.dark::after{content:"";position:absolute;inset:0;background:#000;opacity:.65;pointer-events:none}
+.hud{position:absolute;top:8px;width:min(40%,300px);background:#0d0f2ad8;border:3px solid var(--line);padding:6px 10px;z-index:5;font-size:12px}
+.hud.P{left:8px}.hud.E{right:8px}
+.hud .nm{display:flex;justify-content:space-between;font-family:var(--hd);font-size:18px;line-height:1.2}
+.hud .nums{display:flex;justify-content:space-between;font-family:var(--px);font-size:8px;margin:2px 0 3px;color:var(--mut)}
+.chips{display:flex;gap:4px;flex-wrap:wrap;min-height:4px;margin-top:3px}
+.chip{font-size:10px;padding:0 5px;background:#3a1a5a;border:1px solid var(--purple);color:#e3d0ff}
+.fighter{position:absolute;z-index:3;--dir:1}
+.fighter canvas{width:100%;height:auto;display:block}
+.fighter.P{left:7%;bottom:2%;width:27%}
+.fighter.E{right:9%;top:23%;width:21%;--dir:-1}
+.fighter.E canvas{transform:scaleX(-1)}
+.fighter .idle{animation:bob 1.2s steps(2) infinite}
+@keyframes bob{50%{transform:translateY(-2%)}}
+.fighter.E .idle{animation-name:bobE}
+@keyframes bobE{0%,100%{transform:scaleX(-1)}50%{transform:scaleX(-1) translateY(-2%)}}
+.fighter.lunge{animation:lunge .5s}
+@keyframes lunge{40%{transform:translateX(calc(var(--dir)*70%))}100%{transform:none}}
+.fighter.hit canvas{animation:blink .45s steps(2) 1}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.15;filter:brightness(4)}}
+.fighter.aura canvas{filter:drop-shadow(0 0 6px var(--ac)) drop-shadow(0 0 14px var(--ac))}
+.fighter.fly{animation:fly 1s}
+@keyframes fly{30%{transform:translate(calc(var(--dir)*-30%),-60%) rotate(calc(var(--dir)*-200deg))}60%{transform:translate(calc(var(--dir)*-90%),-30%) rotate(-360deg)}100%{transform:none}}
+.fighter.suplex{animation:suplex 1.1s}
+@keyframes suplex{25%{transform:translateY(-60%) rotate(0)}50%{transform:translateY(-70%) rotate(180deg)}70%{transform:translateY(8%) rotate(180deg)}85%{transform:translateY(0) rotate(180deg)}100%{transform:none}}
+.fighter.flee{transition:transform .9s ease-in;transform:translateX(calc(var(--dir)*-300%))}
+.fighter.knock{animation:knock .7s}
+@keyframes knock{30%{transform:translateX(calc(var(--dir)*-60%))}100%{transform:none}}
+.fighter.gone{opacity:0}
+.dmg{position:absolute;left:30%;top:10%;font-family:var(--px);font-size:clamp(14px,3vw,26px);color:#fff;text-shadow:3px 3px 0 #000,-1px -1px 0 #000;z-index:9;animation:dmg 1s forwards;pointer-events:none}
+.dmg.heal{color:var(--green)}.dmg.self{color:var(--red)}
+@keyframes dmg{0%{transform:translateY(10px) scale(.5);opacity:0}15%{opacity:1;transform:translateY(-8px) scale(1.3)}100%{transform:translateY(-50px);opacity:0}}
+#fx{position:absolute;inset:0;z-index:6;pointer-events:none;overflow:hidden}
+.banner{position:absolute;left:0;right:0;top:40%;text-align:center;font-family:var(--hd);font-size:clamp(28px,7vw,60px);color:#fff;text-shadow:4px 4px 0 #000,0 0 18px var(--bc,#fff);z-index:8;animation:ban 1.2s forwards;pointer-events:none;white-space:nowrap}
+@keyframes ban{0%{transform:scale(2.2);opacity:0}15%{transform:scale(1);opacity:1}80%{opacity:1}100%{transform:scale(1.1);opacity:0}}
+.car{position:absolute;bottom:14%;left:-30%;width:28%;transition:left .65s ease-in}
+.car canvas{width:100%;height:auto}
+.dog{position:absolute;width:12%;top:-20%;transition:top .45s ease-in}
+.dog canvas{width:100%;height:auto}
+.proj{position:absolute;width:5%;transition:all .35s linear}
+.proj canvas{width:100%;height:auto}
+.redflash{position:absolute;inset:0;background:#ff0022;opacity:0;animation:rf 1.2s}
+@keyframes rf{0%{opacity:0}20%{opacity:.6}70%{opacity:.45}100%{opacity:0}}
+.heart{position:absolute;font-size:28px;color:#ff6fa8;animation:hrt 1.4s forwards}
+@keyframes hrt{from{transform:translateY(0) scale(.5);opacity:1}to{transform:translateY(-120px) scale(1.4);opacity:0}}
+.strand{position:absolute;height:5px;background:#7a4fc0;border-top:1px solid #d0b0ff;transform-origin:left center;animation:grow .6s forwards}
+@keyframes grow{from{width:0}to{width:var(--w)}}
+.ctrl{display:grid;grid-template-columns:1fr 280px;gap:10px;margin-top:10px}
+#msg{min-height:92px;font-size:16px;display:flex;align-items:center}
+.menu{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:8px}
+.menu .btn{font-size:16px;padding:8px 6px}
+.menu .btn small{display:block;font-family:var(--bd);font-size:10px;color:var(--mut)}
+.menu.skills{grid-template-columns:1fr}
+.menu.skills .btn{text-align:left;display:flex;justify-content:space-between;gap:8px}
+.menu.skills .btn small{color:var(--gold);text-align:right}
+.vs{position:absolute;inset:0;z-index:20;background:radial-gradient(circle,#2a1060,#05030f);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;cursor:pointer;animation:fadein .4s}
+.vs .tt{font-family:var(--hd);font-size:clamp(26px,6vw,48px);color:var(--gold);text-shadow:3px 3px 0 #000;text-align:center;padding:0 10px}
+.vs .pair{display:flex;align-items:flex-end;justify-content:center;gap:4%;width:100%}
+.vs canvas{width:22%;max-width:190px;height:auto}
+.vs canvas.f{transform:scaleX(-1)}
+.vs .v{font-family:var(--px);font-size:clamp(24px,6vw,48px);color:var(--red);text-shadow:3px 3px 0 #000;align-self:center}
+.vs .nms{font-family:var(--hd);font-size:22px}
+@keyframes fadein{from{opacity:0}to{opacity:1}}
+
+/* scene */
+.scene{position:relative;aspect-ratio:16/10;border:3px solid var(--line);overflow:hidden;display:flex;align-items:flex-end;justify-content:center;gap:2%;padding:0 3% 0}
+.scene.red::after{content:"";position:absolute;inset:0;background:#f02;opacity:.35;pointer-events:none}
+.scene canvas{width:15%;max-width:130px;height:auto;transition:opacity .2s,filter .2s}
+.scene canvas.dim{opacity:.55;filter:brightness(.7)}
+.scene canvas.talk{transform:translateY(-3%)}
+.vn{margin-top:10px;min-height:120px;cursor:pointer}
+.vn .who{font-family:var(--hd);font-size:20px;color:var(--gold)}
+.vn .tx{font-size:17px;margin-top:2px}
+.vn .nx{text-align:right;font-family:var(--px);font-size:9px;color:var(--mut);animation:bob 1s steps(2) infinite}
+.nar{font-style:italic;color:#d9dcff}
+
+/* events */
+.expel{background:radial-gradient(#4a0a1c,#1a0309);border:3px solid var(--red);padding:14px;animation:alarm 1s infinite}
+@keyframes alarm{50%{box-shadow:0 0 40px #f02 inset}}
+.stamp{font-family:var(--hd);font-size:clamp(34px,8vw,64px);color:var(--red);border:5px solid var(--red);display:inline-block;padding:0 14px;transform:rotate(-4deg);text-shadow:0 0 12px #f02;background:#1c0510}
+.apology{background:#0b0c1e;border:3px solid #7a2a3a;padding:12px 14px;font-size:17px;line-height:1.7;user-select:none;-webkit-user-select:none}
+textarea{width:100%;min-height:130px;background:#0b0c1e;color:var(--text);border:3px solid var(--line);font:inherit;font-size:17px;padding:10px;resize:vertical}
+.prog{height:16px;background:#0a0b1c;border:2px solid #000}.prog i{display:block;height:100%;background:var(--gold);transition:width .15s}
+.chat{background:#a8c8ff;color:#111;border:3px solid var(--line);padding:12px;min-height:240px;display:flex;flex-direction:column;gap:8px}
+.bub{max-width:78%;padding:8px 12px;border-radius:12px;background:#fff;align-self:flex-start;font-size:16px}
+.bub.me{align-self:flex-end;background:#ffe14d}
+.rd{align-self:flex-end;font-size:11px;color:#335}
+.ign{font-family:var(--px);font-size:clamp(16px,4vw,30px);color:var(--gold);text-align:center;margin-top:12px;animation:fadein .6s}
+.bad{background:#000;border:3px solid var(--red);text-align:center;padding:50px 14px}
+.bad h1{font-family:var(--hd);font-weight:400;font-size:clamp(30px,7vw,56px);color:var(--red);margin:6px 0}
+
+/* lists */
+.tbl{width:100%;border-collapse:collapse}
+.tbl td,.tbl th{padding:6px 8px;border-bottom:1px solid #2a2f78;text-align:left;font-size:14px}
+.tbl th{color:var(--mut);font-weight:400;font-size:12px}
+.ach{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:8px}
+.ach .a{border:3px solid #2a2f78;background:var(--panel);padding:8px 10px;opacity:.45}
+.ach .a.on{opacity:1;border-color:var(--gold)}
+.ach .a b{font-family:var(--hd);font-weight:400;font-size:18px}
+.toast{position:fixed;left:50%;top:calc(14px + env(safe-area-inset-top,0px));transform:translateX(-50%);z-index:99;background:var(--gold);color:#2a1d00;border:3px solid #fff3b0;padding:8px 16px;font-family:var(--hd);font-size:18px;animation:tst 3s forwards;max-width:90vw;text-align:center}
+@keyframes tst{0%{top:-60px}10%,85%{top:calc(14px + env(safe-area-inset-top,0px))}100%{top:-60px}}
+.rank{display:flex;align-items:center;gap:10px;padding:6px 10px;border:3px solid var(--cc);background:var(--panel);margin-bottom:6px}
+.rank canvas{width:40px;height:auto}
+.rank .p{font-family:var(--px);font-size:10px;color:var(--cc);width:90px}
+.ch{display:flex;gap:10px;align-items:center;width:100%;text-align:left;margin-bottom:6px}
+.ch .no{font-family:var(--px);font-size:10px;color:var(--gold);width:80px;flex:none}
+input[type=range]{width:100%;accent-color:var(--gold)}
+.reslt{text-align:center}
+.reslt .big{font-family:var(--hd);font-size:clamp(40px,10vw,80px);line-height:1.1}
+@media (max-width:760px){
+  .cards{grid-template-columns:repeat(3,1fr)}
+  .detail{grid-template-columns:1fr}
+  .detail .pt{max-width:160px;margin:auto}
+  .callgrid{grid-template-columns:1fr}
+  .ctrl{grid-template-columns:1fr}
+  .arena,.scene{aspect-ratio:4/3.4}
+  .hud{width:46%;font-size:11px}
+  .fighter.P{width:34%}.fighter.E{width:26%;top:40%}
+  .scene canvas{width:16%}
+}
+@media (prefers-reduced-motion:reduce){*{animation-duration:.01s!important;transition-duration:.01s!important}}
+</style>
+
+<button class="btn" id="snd" aria-label="소리 켜기 끄기">SOUND ON</button>
+<div id="stage"></div>
+
+<script>
+"use strict";
+const $=(s,r)=>(r||document).querySelector(s);
+const $$=(s,r)=>[...(r||document).querySelectorAll(s)];
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const rnd=a=>a[Math.floor(Math.random()*a.length)];
+
+/* ================= DATA (수치는 모두 여기서 수정) ================= */
+const BALANCE={rest:20, atk:5, auraCut:.9, minVsLow:1.5, lowVsMin:.8, baldTurns:4};
+const IDS=['seju','bae','yong','choi','min','jeon'];
+const C={
+ seju:{n:'서세준',born:1997,rank:'CHAMPION',lv:99,hp:300,sp:100,col:'#ffc933',title:'절대 리더',
+  desc:'방영과의 절대적인 리더. 누구도 그의 앞에서는 고개를 들지 못한다.',
+  quotes:['너 지금 뭐라고 했냐?','왜 다들 바닥만 보고 있냐?','그냥 너네끼리 싸워서 정해.'],
+  weak:'약점 및 상성 없음. 아우라는 항상 발동한다.',
+  skills:[
+   {id:'aura',n:'아우라',p:1,dmg:0,sp:0,passive:true,d:'상시 발동. 받는 모든 피해 90% 감소'},
+   {id:'road',n:'로드킬',p:.4,dmg:100,sp:20,d:'아반떼가 달려와 상대를 날려버린다'},
+   {id:'suple',n:'수플렉스',p:.2,dmg:200,sp:40,d:'상대를 들어 올려 바닥에 내리꽂는다'}]},
+ bae:{n:'배준영',born:2000,rank:'RANK 1',lv:80,hp:200,sp:100,col:'#ff4a5a',title:'붉은 광전사',
+  desc:'유쾌하고 착하지만 선을 넘는 행동은 확실하게 싫어한다. 이용호와 동급이지만 생일이 빨라 서열 1위.',
+  quotes:['머리 한번 밀어줄까?','선을 넘네?'],weak:'약점 및 상성 없음.',
+  skills:[
+   {id:'pants',n:'빨간 팬티',p:.4,dmg:50,sp:20,d:'상대의 다음 공격 데미지 60% 감소'},
+   {id:'clip',n:'바리깡',p:.4,dmg:50,sp:25,d:'상대의 다음 공격 데미지 80% 감소. 성공 시 상대 삭발'}]},
+ yong:{n:'이용호',born:2000,rank:'RANK 2',lv:80,hp:200,sp:100,col:'#58b8ff',title:'낭만의 지배자',
+  desc:'배준영과 같은 고등학교 출신. 유쾌하지만 선은 넘지 말아야 한다. 전투력은 배준영과 동급.',
+  quotes:['나 너한테 할 말 있는데.','잠깐만, 진지하게 들어봐.'],weak:'약점 및 상성 없음. 고백하기는 서세준에게 통하지 않는다.',
+  skills:[
+   {id:'dog',n:'용티즈',p:.3,dmg:80,sp:25,d:'하늘에서 용티즈가 떨어진다'},
+   {id:'love',n:'고백하기',p:.1,dmg:0,sp:40,d:'성공 시 상대가 도망가며 즉시 기권패 (서세준 면역)'}]},
+ choi:{n:'최병국',born:2003,rank:'RANK 3',real:'실제 전투력 RANK 4',lv:50,hp:100,sp:150,col:'#b07cff',title:'털복숭이 병국',
+  desc:'가장 작고 마른 체격. 귀여운 외모로 넘어가던 시절은 끝났다. 전준호와는 서로 만만하게 보는 라이벌.',
+  quotes:['내가 너한테 질 것 같냐?','준호는 내가 이기지.','여러분들 죄송합니다.'],
+  weak:'전준호와 라이벌. 민건희에게 불리. 상위 서열에게 콜아웃하면 방출 위기.',
+  skills:[
+   {id:'hair',n:'털 속박',p:.3,dmg:30,sp:20,d:'겨드랑이 털로 상대를 묶어 2턴간 행동 불가'},
+   {id:'gaoo',n:'가오잡기',p:.1,dmg:80,sp:30,d:'성공 시 패왕색 병국 각성. 실패하면 자신이 40 피해'}]},
+ min:{n:'민건희',born:2003,rank:'RANK 4',real:'실제 전투력 RANK 3',lv:60,hp:150,sp:100,col:'#ff3355',title:'돌아온 여포',
+  desc:'방영과의 무법자. 군대를 다녀와 순해진 척하지만 성격은 그대로다. 위기에 몰리면 민박사가 된다.',
+  quotes:['내가 군대 갔다 와서 착해진 거지.','자, 민박사 모드 들어간다.','응, 어쩌라고.'],
+  weak:'최병국, 전준호에게 강하다. 서세준 앞에서는 민박사 모드에서도 기가 죽는다.',
+  skills:[
+   {id:'ignore',n:'무시하기',p:.3,dmg:0,sp:15,d:'상대 스킬 무효화, 2턴간 행동 불가'},
+   {id:'ret',n:'민박사 모드',p:.3,dmg:50,sp:25,d:'안경을 쓴 민박사가 등판해 논리로 상대를 두들긴다'}]},
+ jeon:{n:'전준호',born:2004,rank:'RANK 5',lv:40,hp:100,sp:50,col:'#a8adbd',title:'스마트폰의 군주',
+  desc:'방영과 최연소. 폰팔이 경력이 있다. 최병국에게는 자신만만하고 민건희에게는 꼼짝 못한다.',
+  quotes:['병국이는 내가 이기지.','휴대폰 바꿀 때 안 됐어?'],
+  weak:'최병국과 라이벌. 민건희에게 불리. 대부분의 콜아웃은 무시당한다.',
+  skills:[
+   {id:'phone',n:'폰팔이',p:.4,dmg:30,sp:15,d:'스마트폰 3연속 투척 (10+10+10)'},
+   {id:'body',n:'몸통박치기',p:.2,dmg:30,sp:20,d:'돌진해서 상대를 뒤로 밀어낸다'}]}
+};
+const OFFICIAL=['seju','bae','yong','choi','min','jeon'];
+const STORY_FINAL=['seju','bae','yong','min','choi','jeon'];
+const ACH=[
+ {id:'abs',n:'절대 왕정',d:'서세준으로 모든 캐릭터에게 승리'},
+ {id:'bday',n:'생일이 벼슬이다',d:'배준영과 이용호의 무승부 이벤트 확인'},
+ {id:'sorry',n:'반성의 시간',d:'최병국으로 반성문 작성 완료'},
+ {id:'exile',n:'방영과의 추방자',d:'최병국 방출 엔딩 달성'},
+ {id:'ret',n:'민박사 등판',d:'민박사 모드 스킬 성공'},
+ {id:'nobody',n:'아무도 나를 찾지 않는다',d:'전준호로 4명에게 콜아웃 무시당하기'},
+ {id:'rival',n:'세기의 멸망전',d:'최병국과 전준호의 라이벌 매치 완료'},
+ {id:'gaoo',n:'패왕색 병국',d:'가오잡기 성공'},
+ {id:'shame',n:'수치사',d:'가오잡기 실패로 체력이 0이 됨'},
+ {id:'rom',n:'낭만의 승리',d:'이용호의 고백하기로 승리'},
+ {id:'army',n:'강제 입대',d:'배준영의 바리깡으로 상대 삭발 성공'},
+ {id:'floor',n:'땅바닥 수집가',d:'서세준 앞에서 모든 캐릭터의 고개 숙이기 연출 확인'}
+];
+function matchTitle(a,b){
+ const k=[a,b].sort().join('-');
+ if(a==='seju'||b==='seju')return'절대자의 심판';
+ return {'bae-yong':'생일의 차이','choi-min':'잘못된 서열','jeon-min':'민박사의 특강','choi-jeon':'세기의 멸망전'}[k]||'방영과 서열전';
+}
+function calloutRule(me,t){
+ if(me==='choi')return['seju','bae','yong'].includes(t)?'expel':'ok';
+ if(me==='min')return['choi','jeon'].includes(t)?'ok':'no';
+ if(me==='jeon')return t==='choi'?'ok':'ignore';
+ return'ok';
+}
+
+/* ================= SAVE ================= */
+let S={ach:{},story:0,storyBy:{},ignored:[],beat:[],bow:[],set:{bgm:.6,sfx:.8,mute:false}};
+try{const o=JSON.parse(localStorage.getItem('bys_v1')||'null');if(o)S=Object.assign(S,o,{set:Object.assign(S.set,o.set||{})})}catch(e){}
+function save(){try{localStorage.setItem('bys_v1',JSON.stringify(S))}catch(e){}}
+let newAch=[];
+function unlock(id){
+ if(S.ach[id])return;S.ach[id]=Date.now();save();
+ const a=ACH.find(x=>x.id===id);newAch.push(a);
+ const t=document.createElement('div');t.className='toast';t.textContent='업적 해금: '+a.n;document.body.appendChild(t);
+ sfx('ach');setTimeout(()=>t.remove(),3100);
+}
+function addTo(key,v){if(!S[key].includes(v)){S[key].push(v);save();}}
+
+/* ================= AUDIO ================= */
+const AU={ctx:null,bg:null,sf:null,cur:null,want:null,timer:null,alarm:null};
+function initAudio(){
+ if(AU.ctx)return;
+ try{
+  AU.ctx=new(window.AudioContext||window.webkitAudioContext)();
+  AU.bg=AU.ctx.createGain();AU.sf=AU.ctx.createGain();
+  AU.bg.connect(AU.ctx.destination);AU.sf.connect(AU.ctx.destination);
+  applyVol();if(AU.want){const w=AU.want;AU.cur=null;bgm(w)}
+ }catch(e){AU.ctx=null}
+}
+function applyVol(){
+ const b=$('#snd');if(b)b.textContent=S.set.mute?'SOUND OFF':'SOUND ON';
+ if(!AU.ctx)return;const m=S.set.mute?0:1;
+ AU.bg.gain.value=S.set.bgm*.22*m;AU.sf.gain.value=S.set.sfx*.45*m;
+}
+const mf=n=>440*Math.pow(2,(n-69)/12);
+function tone(f,d,type,v,delay,bus,slide){
+ if(!AU.ctx)return;
+ try{
+  const t=AU.ctx.currentTime+(delay||0),o=AU.ctx.createOscillator(),g=AU.ctx.createGain();
+  o.type=type||'square';o.frequency.setValueAtTime(f,t);
+  if(slide)o.frequency.exponentialRampToValueAtTime(slide,t+d);
+  g.gain.setValueAtTime(v||.3,t);g.gain.exponentialRampToValueAtTime(.001,t+d);
+  o.connect(g);g.connect(bus==='bg'?AU.bg:AU.sf);o.start(t);o.stop(t+d+.03);
+ }catch(e){}
+}
+const SFX={
+ hit:()=>{tone(220,.14,'square',.5,0,'sf',50);tone(90,.18,'sawtooth',.4,0,'sf',40)},
+ big:()=>{tone(160,.5,'sawtooth',.6,0,'sf',30);tone(80,.6,'square',.5,.05,'sf',25)},
+ ok:()=>{[72,76,79,84].forEach((n,i)=>tone(mf(n),.12,'square',.3,i*.07,'sf'))},
+ fail:()=>{tone(mf(60),.2,'square',.3,0,'sf',mf(48))},
+ click:()=>tone(mf(84),.05,'square',.2,0,'sf'),
+ ping:()=>{tone(mf(88),.1,'sine',.4,0,'sf');tone(mf(95),.2,'sine',.4,.1,'sf')},
+ win:()=>{[72,76,79,84,79,84].forEach((n,i)=>tone(mf(n),.16,'square',.35,i*.12,'sf'))},
+ lose:()=>{[67,64,60,55].forEach((n,i)=>tone(mf(n),.28,'triangle',.45,i*.2,'sf'))},
+ ach:()=>{[76,83,88].forEach((n,i)=>tone(mf(n),.14,'triangle',.4,i*.09,'sf'))},
+ boom:()=>{tone(60,.7,'sawtooth',.7,0,'sf',20)},
+ alarm:()=>{tone(mf(81),.22,'square',.4,0,'sf');tone(mf(74),.22,'square',.4,.25,'sf')},
+ heal:()=>{[67,71,74].forEach((n,i)=>tone(mf(n),.1,'triangle',.3,i*.06,'sf'))}
+};
+function sfx(n){if(AU.ctx&&SFX[n])SFX[n]()}
+function startAlarm(){stopAlarm();sfx('alarm');AU.alarm=setInterval(()=>sfx('alarm'),700)}
+function stopAlarm(){clearInterval(AU.alarm);AU.alarm=null}
+const TRACKS={
+ main:{ms:230,mel:[69,0,72,0,76,0,72,0,74,0,77,0,76,72,69,0,67,0,71,0,74,0,71,0,72,0,76,0,74,71,69,0],bass:[45,0,0,0,45,0,0,0,50,0,0,0,50,0,0,0,43,0,0,0,43,0,0,0,45,0,0,0,40,0,45,0],wave:'square'},
+ battle:{ms:135,mel:[69,69,76,69,74,69,72,69,67,67,74,67,72,67,71,67,65,65,72,65,71,65,69,65,67,67,74,67,76,74,72,71],bass:[45,0,45,0,45,0,45,0,43,0,43,0,43,0,43,0,41,0,41,0,41,0,41,0,43,0,43,0,40,0,40,0],wave:'square'},
+ rival:{ms:165,mel:[72,76,79,76,72,76,79,84,74,77,81,77,74,77,81,86,72,76,79,76,72,67,72,76,79,0,76,0,72,0,0,0],bass:[48,0,55,0,48,0,55,0,50,0,57,0,50,0,57,0,48,0,55,0,48,0,55,0,43,0,50,0,48,0,0,0],wave:'triangle'},
+ boss:{ms:190,mel:[57,0,63,0,57,0,62,0,56,0,62,0,56,0,61,0,57,0,63,0,69,0,68,0,63,0,62,0,57,0,0,0],bass:[33,0,0,0,33,0,0,0,32,0,0,0,32,0,0,0,33,0,0,0,39,0,0,0,38,0,0,0,32,0,0,0],wave:'sawtooth'},
+ none:null
+};
+function bgm(name){
+ AU.want=name;
+ if(!AU.ctx||AU.cur===name)return;
+ clearTimeout(AU.timer);AU.cur=name;
+ const T=TRACKS[name];if(!T)return;let i=0;
+ (function step(){
+  const m=T.mel[i%T.mel.length],b=T.bass[i%T.bass.length];
+  if(m)tone(mf(m),T.ms/1000*1.6,T.wave,.3,0,'bg');
+  if(b)tone(mf(b),T.ms/1000*3,'triangle',.5,0,'bg');
+  i++;AU.timer=setTimeout(step,T.ms);
+ })();
+}
+document.addEventListener('pointerdown',initAudio,{once:false});
+
+/* ================= SPRITES ================= */
+const SPR={
+ seju:{skin:'#f2c9a4',hair:'#15111b',top:'#22222e',pants:'#22222e',shoe:'#f4f4f4',tw:26,th:20,hw:16,hh:14,lh:13,aw:5},
+ bae:{skin:'#f0bf98',hair:'#241a1a',top:'#f0bf98',pants:'#d62a3a',shoe:'#e8e8e8',tw:20,th:18,hw:14,hh:13,lh:14,aw:4,legSkin:1},
+ yong:{skin:'#f3d0b0',hair:'#1b1620',top:'#b9a6f0',pants:'#34385a',shoe:'#eeeeee',tw:22,th:19,hw:15,hh:13,lh:13,aw:5},
+ choi:{skin:'#e9bd96',hair:'#1a1418',top:'#f4f4f4',sleeve:'#e9bd96',pants:'#f4f4f4',shoe:'#cfcfe0',tw:15,th:14,hw:14,hh:12,lh:11,aw:3,legSkin:1},
+ min:{skin:'#e6b78f',hair:'#14101a',top:'#5b6b3c',pants:'#55653a',shoe:'#222',tw:24,th:18,hw:15,hh:13,lh:12,aw:5},
+ jeon:{skin:'#f1c9a6',hair:'#17131b',top:'#2b2b36',pants:'#8b8e99',shoe:'#eeeeee',tw:30,th:22,hw:18,hh:14,lh:10,aw:6}
+};
+function drawSprite(cv,id,pose,o){
+ o=o||{};pose=pose||'idle';
+ const x=cv.getContext('2d'),s=SPR[id];x.clearRect(0,0,48,64);
+ const R=(a,b,w,h,c)=>{x.fillStyle=c;x.fillRect(Math.round(a),Math.round(b),w,h)};
+ const G=62,legTop=G-3-s.lh,tT=legTop-s.th;
+ let hy=tT-s.hh+3,hx=24-s.hw/2;const tx=24-s.tw/2;let dx=0;
+ if(pose==='bow'){hy+=5;hx+=2}
+ if(pose==='lose'){hy+=6;hx+=1}
+ if(pose==='hit')dx=-2;
+ if(pose==='atk'||pose==='skill')dx=2;
+ x.save();x.translate(dx,0);
+ R(tx-2,G+1,s.tw+4,2,'rgba(0,0,0,.4)');
+ const lw=Math.floor(s.tw/2)-2;
+ [tx+2,tx+s.tw-2-lw].forEach(lx=>{R(lx,legTop,lw,s.lh,s.legSkin?s.skin:s.pants);R(lx-1,G-3,lw+2,3,s.shoe)});
+ if(s.legSkin)R(tx+1,legTop-1,s.tw-2,6,s.pants);
+ if(id==='choi'){for(let i=0;i<6;i++){R(tx+3+(i%2)*6,legTop+6+Math.floor(i/2)*1+(i%3),1,1,'#3a2a2a')}}
+ // torso
+ R(tx+2,tT,s.tw-4,1,s.top);R(tx,tT+1,s.tw,s.th-2,s.top);R(tx+2,tT+s.th-1,s.tw-4,1,s.top);
+ // torso details
+ if(id==='seju'){R(23,tT,1,s.th,'#666');R(tx+3,tT+3,1,1,'#ffd34d');R(tx+5,tT+3,1,1,'#ffd34d');R(tx+7,tT+3,1,1,'#ffd34d');R(tx+3,tT+4,5,1,'#ffd34d')}
+ if(id==='bae'){[3,7,11].forEach(r=>R(21,tT+r,6,1,'#c28d68'));R(23,tT+1,1,s.th-3,'#c28d68');R(tx-2,tT-1,7,4,'#fff');R(tx-2,tT+2,4,3,'#e6e6ee')}
+ if(id==='yong'){R(tx+3,tT-2,s.tw-6,3,'#a695e0');R(22,tT+3,1,5,'#fff');R(26,tT+3,1,5,'#fff');R(tx+4,tT+s.th-7,s.tw-8,1,'#8f7fd0');R(tx+8,tT+9,2,2,'#fff');R(tx+11,tT+9,2,2,'#fff')}
+ if(id==='choi'){R(tx,tT,3,3,s.skin);R(tx+s.tw-3,tT,3,3,s.skin);for(let i=0;i<5;i++)R(21+i%3*2,tT+4+i,1,1,'#3a2a2a')}
+ if(id==='min'){[[2,2,5,3,'#3f4d28'],[10,1,6,3,'#7d8b52'],[16,5,5,4,'#3f4d28'],[4,9,6,3,'#7d8b52'],[12,10,5,3,'#3f4d28']].forEach(a=>R(tx+a[0],tT+a[1],a[2],a[3],a[4]));R(tx+2,tT+2,0,0,'#fff');R(23,tT+3,2,4,'#d5dcea');R(22,tT+1,1,2,'#d5dcea');R(25,tT+1,1,2,'#d5dcea');R(tx+1,tT+8,3,2,'#2a4aa0');R(tx+1,tT+8,3,1,'#c22')}
+ if(id==='jeon'){R(tx+8,tT+s.th-9,s.tw-16,1,'#3b3b4a');R(21,tT+1,1,6,'#ddd');R(27,tT+1,1,6,'#ddd');R(tx+6,tT+14,s.tw-12,5,'#33333f')}
+ // arms
+ if(o.doc){R(tx,tT+1,s.tw,s.th-2,'#f4f6ff');R(23,tT,2,s.th,'#c9d1ee');R(tx+3,tT+5,3,2,'#9fb0e8')}
+ const al=s.th-3,sl=o.doc?'#f4f6ff':(s.sleeve||s.top),aw=s.aw;let rh={x:tx+s.tw,y:tT+al+3};
+ const downA=()=>{R(tx-aw+1,tT+2,aw,al,sl);R(tx+s.tw-1,tT+2,aw,al,sl);R(tx-aw+1,tT+al+1,aw,3,s.skin);R(tx+s.tw-1,tT+al+1,aw,3,s.skin);rh={x:tx+s.tw,y:tT+al+3}};
+ const upA=()=>{[tx-aw+1,tx+s.tw-1].forEach(ax=>{R(ax,tT-7,aw,al,sl);R(ax,tT-10,aw,3,s.skin)});rh={x:tx+s.tw,y:tT-9}};
+ const fwdA=()=>{R(tx-aw+1,tT+2,aw,al,sl);R(tx-aw+1,tT+al+1,aw,3,s.skin);R(tx+s.tw-2,tT+3,10,aw,sl);R(tx+s.tw+8,tT+3,4,aw,s.skin);rh={x:tx+s.tw+9,y:tT+3+aw}};
+ const foldA=()=>{R(tx-1,tT+6,s.tw+2,5,sl);R(tx-1,tT+8,s.tw+2,1,'#fff');R(tx+s.tw-5,tT+7,4,3,s.skin);R(tx-aw+1,tT+3,aw,4,sl);R(tx+s.tw-1,tT+3,aw,4,sl)};
+ if(pose==='atk')fwdA();else if(pose==='skill'||pose==='win')upA();else if(id==='seju')foldA();else downA();
+ if(id==='choi'&&pose!=='atk')for(let i=0;i<6;i++){R(tx-aw+1+(i%2),tT+3+i*2,1,1,'#3a2a2a');R(tx+s.tw+(i%2),tT+3+i*2,1,1,'#3a2a2a')}
+ // head
+ R(hx+1,hy,s.hw-2,s.hh,s.skin);R(hx,hy+1,s.hw,s.hh-2,s.skin);
+ R(24-3+(pose==='bow'?2:0),hy+s.hh-1,6,3,s.skin);
+ const H=s.hair;
+ if(o.bald){R(hx+3,hy+1,3,1,'#fff7e0');R(hx+4,hy+2,1,1,'#fff7e0')}
+ else if(id==='yong'){R(hx-1,hy-2,s.hw+2,6,H);R(hx-1,hy+4,2,3,H);R(hx+s.hw-1,hy+4,2,3,H);R(hx+2,hy+4,s.hw-4,1,H)}
+ else if(id==='bae'){R(hx,hy-1,s.hw,4,H);R(hx-1,hy+1,2,4,H);R(hx+s.hw-1,hy+1,2,4,H);R(hx+4,hy-1,1,4,s.skin);R(hx+5,hy+2,1,1,s.skin)}
+ else if(id==='choi'){R(hx,hy-1,s.hw,4,H);R(hx-1,hy+1,2,5,H);R(hx+s.hw-1,hy+1,2,5,H);R(hx+2,hy-3,2,2,H);R(hx+7,hy-3,3,2,H);R(hx+11,hy-2,2,2,H)}
+ else if(id==='jeon'){R(hx,hy-2,s.hw,5,H);R(hx-1,hy+1,2,4,H);R(hx+s.hw-1,hy+1,2,4,H);R(hx+6,hy-2,1,5,s.skin)}
+ else if(id==='seju'){R(hx,hy-2,s.hw,5,H);R(hx-1,hy+1,2,4,H);R(hx+s.hw-1,hy+1,2,4,H);R(hx+2,hy+3,3,1,H);R(hx+9,hy+3,4,1,H)}
+ else{R(hx,hy-2,s.hw,5,H);R(hx-1,hy+1,2,4,H);R(hx+s.hw-1,hy+1,2,4,H)}
+ // face
+ let mood=o.mood;
+ if(!mood)mood=({hit:'x',lose:'x',win:'happy',bow:'down',taunt:'smug',atk:'angry',skill:'angry'})[pose]||({seju:'stern',jeon:'smug',min:'flat'})[id]||'normal';
+ if(o.scared)mood='wide';
+ const ey=hy+Math.floor(s.hh*.5),e1=hx+Math.round(s.hw*.28),e2=hx+s.hw-Math.round(s.hw*.28)-2,my=hy+s.hh-3,cx=hx+s.hw/2-1;
+ const dark='#111';
+ const eyes=(f)=>{[e1,e2].forEach((e,k)=>f(e,k))};
+ if(mood==='x')eyes(e=>{R(e-1,ey,1,1,dark);R(e+2,ey,1,1,dark);R(e,ey+1,2,1,dark);R(e-1,ey+2,1,1,dark);R(e+2,ey+2,1,1,dark)});
+ else if(mood==='happy')eyes(e=>{R(e-1,ey+1,1,1,dark);R(e,ey,2,1,dark);R(e+2,ey+1,1,1,dark)});
+ else if(mood==='down')eyes(e=>{R(e-1,ey+1,4,1,dark)});
+ else if(mood==='wide')eyes(e=>{R(e-1,ey-1,4,4,'#fff');R(e,ey,2,2,dark)});
+ else if(mood==='smug')eyes(e=>{R(e,ey+1,2,2,dark);R(e-1,ey,4,1,H)});
+ else eyes(e=>R(e,ey,2,3,dark));
+ if(mood==='angry'){R(e1-1,ey-3,2,1,H);R(e1+1,ey-2,2,1,H);R(e2+2,ey-3,2,1,H);R(e2,ey-2,2,1,H)}
+ if(mood==='stern'||mood==='flat'){R(e1-1,ey-3,4,1,H);R(e2-1,ey-3,4,1,H)}
+ if(id==='yong'||id==='jeon'||o.doc){const g='#222';eyes((e)=>{R(e-2,ey-2,6,1,g);R(e-2,ey+2,6,1,g);R(e-2,ey-2,1,5,g);R(e+3,ey-2,1,5,g)});R(Math.round((e1+e2)/2)+1,ey,1,1,g)}
+ const mc='#7a3a3a';
+ if(mood==='happy')R(cx-2,my-1,5,3,'#7a2030');
+ else if(mood==='x'||mood==='down'){R(cx-1,my+1,3,1,mc);R(cx-2,my+2,1,1,mc);R(cx+2,my+2,1,1,mc)}
+ else if(mood==='wide'){R(cx-1,my,3,2,'#5a1a28')}
+ else if(mood==='smug'){R(cx-1,my,3,1,mc);R(cx+2,my-1,1,1,mc)}
+ else R(cx-1,my,3,1,mc);
+ if(mood==='down'||mood==='wide'||o.sweat){R(hx+s.hw+1,hy+3,2,3,'#7fd0ff');R(hx+s.hw+1,hy+6,2,1,'#bfeaff');R(hx-2,hy+5,1,2,'#7fd0ff')}
+ if(id==='min'&&o.rage){R(hx,hy+hy*0,s.hw,0,'#f00')}
+ // items
+ if(id==='bae'&&pose!=='bow'&&pose!=='win'&&pose!=='skill'){R(rh.x,rh.y-5,4,7,'#c3c8d2');R(rh.x,rh.y-5,4,2,'#555');R(rh.x+1,rh.y+2,1,3,'#222')}
+ if(id==='bae'&&pose==='bow'){} // 바리깡을 등 뒤로 숨김
+ if(id==='jeon'&&pose!=='bow'&&pose!=='win'&&pose!=='skill'){R(rh.x,rh.y-4,5,8,'#15151c');R(rh.x+1,rh.y-3,3,6,'#6ac8ff')}
+ if(id==='yong'&&(pose==='idle'||pose==='taunt'||pose==='win'||pose==='skill')){const hxx=rh.x+2,hyy=rh.y-8,p='#ff6fa8';R(hxx,hyy,2,1,p);R(hxx+3,hyy,2,1,p);R(hxx,hyy+1,5,1,p);R(hxx+1,hyy+2,3,1,p);R(hxx+2,hyy+3,1,1,p)}
+ x.restore();
+}
+const _cache={};
+function sprURL(id,pose,o){
+ const k=id+pose+JSON.stringify(o||{});if(_cache[k])return _cache[k];
+ const c=document.createElement('canvas');c.width=48;c.height=64;drawSprite(c,id,pose,o);return _cache[k]=c.toDataURL();
+}
+function hydrate(root){
+ $$('canvas[data-spr]',root).forEach(c=>{const[a,b]=c.dataset.spr.split(':');c.width=48;c.height=64;drawSprite(c,a,b||'idle',c.dataset.o?JSON.parse(c.dataset.o):{})});
+}
+const sp=(id,pose,extra)=>`<canvas data-spr="${id}:${pose||'idle'}" ${extra||''}></canvas>`;
+
+function bgURL(){
+ if(bgURL.c)return bgURL.c;
+ const c=document.createElement('canvas');c.width=160;c.height=90;const x=c.getContext('2d');
+ let seed=11;const r=()=>(seed=(seed*16807)%2147483647)/2147483647;
+ const R=(a,b,w,h,col)=>{x.fillStyle=col;x.fillRect(a,b,w,h)};
+ ['#16133a','#1f1a52','#2b2166','#3c2a76','#58367f','#8a4a88','#c8647c'].forEach((col,i)=>R(0,i*9,160,10,col));
+ for(let i=0;i<60;i++)R(Math.floor(r()*160),Math.floor(r()*40),1,1,r()>.7?'#fff':'#bcc4ff');
+ R(120,8,6,6,'#ffe9a8');R(121,9,4,4,'#fff7d8');
+ R(6,26,66,42,'#3a4272');R(6,24,66,3,'#4a5488');
+ for(let i=0;i<6;i++)for(let j=0;j<4;j++)R(11+i*10,31+j*9,6,5,r()>.4?'#ffe28a':'#2a3058');
+ R(86,34,64,34,'#434b7c');R(86,32,64,3,'#566090');R(106,24,24,8,'#566090');R(108,26,20,4,'#7a86c0');
+ for(let i=0;i<6;i++)for(let j=0;j<3;j++)R(90+i*10,38+j*9,6,5,r()>.5?'#ffe28a':'#2a3058');
+ for(let i=0;i<5;i++){const tx=-2+i*38+(i%2)*6;R(tx+4,52,3,16,'#2a1f3a');R(tx-2,42,15,13,'#233a4a');R(tx,38,11,8,'#2c4a58')}
+ R(0,66,160,24,'#6a6c8e');for(let i=0;i<8;i++)R(0,66+i*3,160,1,'#5a5c7e');for(let i=0;i<16;i++)R(i*10+(i%2)*3,66,1,24,'#5a5c7e');
+ return bgURL.c=c.toDataURL();
+}
+
+/* ================= NAV ================= */
+const SCREENS={};
+let curScreen='';
+function go(n,a){curScreen=n;stopAlarm();$('#stage').innerHTML='';B&&(B.dead=true);SCREENS[n](a);hydrate($('#stage'));window.scrollTo(0,0)}
+$('#snd').onclick=()=>{initAudio();S.set.mute=!S.set.mute;save();applyVol()};
+const ACT={};
+document.addEventListener('click',e=>{
+ const t=e.target.closest('[data-a]');if(!t||t.disabled)return;
+ sfx('click');const f=ACT[t.dataset.a];if(f)f(t.dataset,t);
+});
+const colStyle=id=>`style="--cc:${C[id].col}"`;
+const bar=(cls,pct)=>`<div class="bar ${cls}"><i style="width:${pct}%"></i></div>`;
+
+/* ================= MAIN ================= */
+SCREENS.main=()=>{
+ bgm('main');
+ $('#stage').innerHTML=`<div class="main bgpix" style="background-image:url(${bgURL()})">
+  <div class="crown">♛</div><div class="eng">CHUNG CHEONG BATTLE LEAGUE</div>
+  <div class="logo">방영과 : 서열전쟁</div>
+  <div class="slogan">챔피언은 정해져 있다. 문제는 누가 꼴찌인가.<br>충청대학교 방송영상콘텐츠과</div>
+  <div class="menu6">
+   <button class="btn gold" data-a="story">▶ 스토리 모드</button>
+   <button class="btn" data-a="free">자유 대전</button>
+   <button class="btn" data-a="dex">캐릭터 도감</button>
+   <button class="btn" data-a="rank">서열 랭킹</button>
+   <button class="btn" data-a="ach">업적 ${Object.keys(S.ach).length}/12</button>
+   <button class="btn" data-a="set" style="grid-column:1/-1">설정</button>
+  </div>
+  <div class="crowd">${IDS.map(i=>sp(i,'idle')).join('')}</div></div>`;
+};
+ACT.story=()=>go('pick',{mode:'story'});ACT.free=()=>go('pick',{mode:'free'});ACT.dex=()=>go('pick',{mode:'dex'});
+ACT.rank=()=>go('rank');ACT.ach=()=>go('ach');ACT.set=()=>go('set');ACT.home=()=>go('main');
+
+/* ================= PICK / DEX ================= */
+function detailHTML(id){
+ const c=C[id];
+ return `<div class="detail box" style="border-color:${c.col}">
+  <div class="pt">${sp(id,'idle')}</div>
+  <div class="col">
+   <div><span class="hd" style="font-size:26px;color:${c.col}">${c.n}</span> <span class="sub">${c.born}년생 · ${c.rank}${c.real?' · '+c.real:''}</span><br><b style="color:var(--gold)">「${c.title}」</b></div>
+   <div class="sub" style="font-size:14px;color:var(--text)">${c.desc}</div>
+   <div class="stat"><span class="px" style="font-size:9px">HP</span>${bar('',c.hp/3)}<b>${c.hp}</b></div>
+   <div class="stat"><span class="px" style="font-size:9px">SP</span>${bar('sp',c.sp/1.5)}<b>${c.sp}</b></div>
+   <div class="col" style="gap:6px">${c.skills.map(s=>`<div class="skl"><b>${s.n}</b><span class="r">${Math.round(s.p*100)}% · ${s.passive?'패시브':'SP '+s.sp}${s.dmg?' · 피해 '+s.dmg:''}</span><span class="d">${s.d}</span></div>`).join('')}</div>
+   <div class="sub">${c.weak}</div>
+   <div class="sub">“${c.quotes.join('” “')}”</div>
+  </div></div>`;
+}
+SCREENS.pick=(a)=>{
+ bgm('main');const mode=a.mode;const sel=a.sel||'seju';
+ $('#stage').innerHTML=`<div class="topbar"><h2 class="hd" style="margin:0">${mode==='dex'?'캐릭터 도감':mode==='story'?'스토리 캐릭터 선택':'캐릭터 선택'}</h2><button class="btn" data-a="home">메인으로</button></div>
+ <div class="sub" style="margin-bottom:8px">${mode==='dex'?'능력치와 스킬을 확인하세요.':'참가할 파이터를 선택하세요.'}</div>
+ <div class="cards">${OFFICIAL.map(i=>`<button class="card ${i===sel?'sel':''}" ${colStyle(i)} data-a="pickc" data-id="${i}" data-mode="${mode}">
+  <span class="rk">${C[i].rank==='CHAMPION'?'CHAMPION':C[i].rank}</span>${sp(i,'idle')}<span class="nm">${C[i].n}</span><span class="lv">Lv.${C[i].lv}</span></button>`).join('')}</div>
+ ${detailHTML(sel)}
+ ${mode==='story'?`<div class="row" style="margin-top:12px"><button class="btn gold grow" data-a="sstart" data-id="${sel}">${C[sel].n}(으)로 스토리 시작 ▶</button></div>`:''}
+ ${mode==='free'?`<div class="row" style="margin-top:12px"><button class="btn gold grow" data-a="callout" data-id="${sel}">${C[sel].n}(으)로 콜아웃 ▶</button></div>`:''}`;
+};
+ACT.pickc=d=>go('pick',{mode:d.mode,sel:d.id});
+ACT.callout=d=>go('callout',{me:d.id});
+
+/* ================= CALLOUT ================= */
+SCREENS.callout=(a)=>{
+ const me=a.me;bgm('main');
+ const lab={ok:'수락',expel:'방출 위기!',ignore:'무시당함',no:'불가'};
+ $('#stage').innerHTML=`<div class="topbar"><div><h2 class="hd" style="margin:0">콜아웃 <span class="sub">CALL OUT</span></h2><div class="sub">대결을 신청할 상대를 선택하세요.</div></div><button class="btn" data-a="back2pick" data-id="${me}">뒤로</button></div>
+ <div class="callgrid">
+  <div class="box"><b class="hd" style="font-size:20px;color:var(--gold)">콜 아웃 규칙</b><ul class="rules">
+   <li><b>서세준</b>: 누구나 가능</li><li><b>배준영</b>: 누구나 가능</li><li><b>이용호</b>: 누구나 가능</li>
+   <li><b>최병국</b>: 상위 서열(세준·준영·용호) 콜아웃 시 방출 위기</li>
+   <li><b>민건희</b>: 최병국, 전준호만 가능</li><li><b>전준호</b>: 누구나 가능 (상대는 최병국만 응답)</li></ul>
+   <div style="margin-top:10px;text-align:center">${sp(me,'ready')}<div class="hd" style="font-size:20px;color:${C[me].col}">${C[me].n}</div></div></div>
+  <div class="col">${IDS.filter(i=>i!==me).map(t=>{const r=calloutRule(me,t);return `<button class="crow ${r}" ${r==='no'?'disabled':''} data-a="call" data-me="${me}" data-t="${t}">${sp(t,'idle')}<span class="n">${C[t].n}</span><span class="sub">${C[t].rank}</span><span class="st">${lab[r]}</span></button>`}).join('')}</div>
+ </div>`;
+};
+ACT.back2pick=d=>go('pick',{mode:'free',sel:d.id});
+ACT.call=async d=>{
+ const me=d.me,t=d.t,r=calloutRule(me,t);
+ if(r==='expel'){const ok=await expelEvent(me,t);if(ok)go('callout',{me});return}
+ if(r==='ignore'){await ignoreEvent(me,t);go('callout',{me});return}
+ if(r==='ok'){
+  if(me==='jeon'&&t==='choi')await acceptEvent();
+  freeBattle({p:me,e:t,mode:'free'});
+ }
+};
+async function freeBattle(cfg){
+ for(;;){
+  const r=await startBattle(cfg);
+  const act=await resultScreen(cfg,r);
+  if(act==='retry')continue;
+  if(act==='callout')return go('callout',{me:cfg.p});
+  return go('main');
+ }
+}
+
+/* ================= EVENTS ================= */
+function waitClick(el){return new Promise(res=>{const f=()=>{el.removeEventListener('click',f);res()};el.addEventListener('click',f)})}
+async function ignoreEvent(me,t){
+ await new Promise(async res=>{
+  $('#stage').innerHTML=`<div class="box"><div class="hd" style="font-size:22px;color:var(--gold)">아무도 관심 없다</div>
+  <div class="chat" style="margin-top:8px"><div class="sub" style="color:#335">${C[t].n}님과의 대화</div><div id="ch"></div></div><div id="ig"></div></div>`;
+  const ch=$('#ch');ch.className='col';
+  await sleep(500);ch.innerHTML+=`<div class="bub me">형 나랑 한판 뜰래?</div>`;sfx('ping');
+  await sleep(1100);ch.innerHTML+=`<div class="rd">읽음</div>`;
+  await sleep(2200);
+  $('#ig').innerHTML=`<div class="ign">CALL OUT IGNORED<div class="sub" style="margin-top:8px;font-family:var(--bd);font-size:14px">상대방이 전준호의 콜아웃을 무시했습니다.</div></div><div class="row" style="margin-top:14px;justify-content:center"><button class="btn gold" id="ok">돌아가기</button></div>`;
+  sfx('fail');addTo('ignored',t);if(S.ignored.length>=4)unlock('nobody');
+  $('#ok').onclick=()=>res();
+ });
+}
+async function acceptEvent(){
+ await new Promise(async res=>{
+  $('#stage').innerHTML=`<div class="box"><div class="hd" style="font-size:22px;color:var(--gold)">세기의 멸망전</div>
+  <div class="chat" style="margin-top:8px"><div class="sub" style="color:#335">최병국님과의 대화</div><div id="ch" class="col"></div></div><div id="ig"></div></div>`;
+  const ch=$('#ch');
+  await sleep(400);ch.innerHTML+=`<div class="bub me">병국아 나랑 한판 뜰래?</div>`;sfx('ping');
+  await sleep(700);ch.innerHTML+=`<div class="bub">ㅋㅋ 니가 나를 이긴다고?</div>`;sfx('ping');
+  await sleep(900);$('#ig').innerHTML=`<div class="ign" style="color:var(--green)">CALL OUT ACCEPTED</div>`;sfx('ok');
+  await sleep(1300);res();
+ });
+}
+function expelEvent(me,t){
+ return new Promise(res=>{
+  curScreen='expel';stopAlarm();if(B)B.dead=true;
+  const TEXT='여러분들 죄송합니다\n여러분들 입장에서 약속을 가볍게 보게끔 만들어버린거 같아 정말 사죄하겠습니다\n신뢰를 잃지 않는 사람이 되겠습니다';
+  const norm=s=>s.replace(/\s+/g,' ').trim();
+  const target=norm(TEXT);
+  $('#stage').innerHTML=`<div class="expel col">
+   <div class="row" style="justify-content:space-between"><div><span class="stamp">⚠ 방출 위기</span><div class="sub" style="color:#ffb0c0;margin-top:8px">반란의 대가 · 상위 서열 ${C[t].n}에게 콜아웃을 신청했습니다.</div></div>
+   <div style="text-align:center;width:90px">${sp('choi','bow')}<div class="sub">최병국</div></div></div>
+   <div class="apology">${TEXT.split('\n').map(l=>l+'<br>').join('')}</div>
+   <div class="sub" style="color:#ffd0d8">방영과에 잔류하려면 위 반성문을 정확히 따라 작성하세요. (복사·붙여넣기 불가)</div>
+   <textarea id="ap" placeholder="여기에 똑같이 입력하세요..." autocomplete="off" spellcheck="false"></textarea>
+   <div class="row"><span class="px" style="font-size:10px" id="pc">0%</span><div class="prog grow"><i id="pb" style="width:0"></i></div></div>
+   <div id="er" style="color:var(--red);min-height:22px"></div>
+   <div class="row"><button class="btn gold grow" id="sub">✎ 제출하기</button><button class="btn red grow" id="ref">✕ 반성 거부 (방출)</button></div></div>`;
+  hydrate($('#stage'));bgm('none');startAlarm();
+  const ta=$('#ap');
+  ['paste','drop','cut','copy','contextmenu'].forEach(ev=>ta.addEventListener(ev,e=>{e.preventDefault();$('#er').textContent='복사·붙여넣기는 금지입니다. 직접 쓰세요.'}));
+  ta.addEventListener('beforeinput',e=>{if(/paste|drop/.test(e.inputType||'')){e.preventDefault()}});
+  ta.addEventListener('input',()=>{
+   const v=norm(ta.value);let k=0;while(k<v.length&&k<target.length&&v[k]===target[k])k++;
+   const p=Math.floor(k/target.length*100);$('#pb').style.width=p+'%';$('#pc').textContent=p+'%';
+  });
+  $('#sub').onclick=()=>{
+   if(norm(ta.value)===target){
+    stopAlarm();sfx('ok');if(me==='choi')unlock('sorry');
+    $('#stage').innerHTML=`<div class="box reslt"><div class="big" style="color:var(--green)">방출 철회</div><div style="margin:10px 0">${sp('choi','idle')}</div><div>최병국: “여러분들 죄송합니다.”</div><div class="sub">신뢰를 잃지 않는 사람이 되겠습니다.</div><div class="row" style="justify-content:center;margin-top:14px"><button class="btn gold" id="ok2">계속</button></div></div>`;
+    hydrate($('#stage'));$('#ok2').onclick=()=>res(true);
+   }else{
+    sfx('fail');$('#er').textContent='반려: 오탈자가 있습니다. 처음부터 다시 작성하세요.';ta.value='';$('#pb').style.width='0';$('#pc').textContent='0%';
+    ta.animate([{transform:'translateX(-8px)'},{transform:'translateX(8px)'},{transform:'none'}],{duration:260});
+   }
+  };
+  $('#ref').onclick=()=>{
+   stopAlarm();sfx('lose');unlock('exile');
+   $('#stage').innerHTML=`<div class="bad"><div class="px" style="color:var(--mut);font-size:11px">BAD ENDING</div><h1>돌아오지 않는 병국</h1><div style="margin:12px 0;filter:grayscale(1)">${sp('choi','lose')}</div><div class="sub">최병국은 방영과에서 방출되었다. 단체방에는 그의 이름만 남았다.</div><div class="row" style="justify-content:center;margin-top:16px"><button class="btn" id="m">메인으로</button></div></div>`;
+   hydrate($('#stage'));$('#m').onclick=()=>res('bad');
+  };
+ }).then(v=>{if(v==='bad'){go('main');return false}return v});
+}
+
+/* ================= BATTLE ================= */
+let B=null;
+const base=side=>{const o=B[side==='P'?'E':'P'];return(o.id==='seju'&&B[side].id!=='seju')?'bow':'idle'};
+function mkF(id,side){return{id,side,hp:C[id].hp,max:C[id].hp,sp:C[id].sp,smax:C[id].sp,weak:null,stun:0,bald:0,pose:'idle'}}
+function startBattle(cfg){
+ return new Promise(async res=>{
+  newAch=[];
+  B={cfg,res,P:mkF(cfg.p,'P'),E:mkF(cfg.e,'E'),turn:1,busy:true,ended:false,dead:false,draw:false,flags:{},
+     st:{turns:0,use:{},ok:{},dealt:0,taken:0}};
+  const my=B;
+  const bgEl=bgURL();
+  curScreen='battle';stopAlarm();
+  $('#stage').innerHTML=`<div class="arena" id="arena" style="background-image:url(${bgEl})">
+   ${['P','E'].map(s=>`<div class="hud ${s}" id="h${s}"></div>`).join('')}
+   <div class="fighter P" id="fP"><canvas id="cP" width="48" height="64"></canvas></div>
+   <div class="fighter E" id="fE"><canvas id="cE" width="48" height="64"></canvas></div>
+   <div id="fx"></div></div>
+   <div class="ctrl"><div class="box" id="msg"></div><div class="box menu" id="menu"></div></div>`;
+  ['P','E'].forEach(s=>{redraw(s);hud(s)});
+  menuHTML('');
+  const ids=[cfg.p,cfg.e],boss=ids.includes('seju'),rival=ids.includes('choi')&&ids.includes('jeon');
+  try{
+   await vsScreen(matchTitle(cfg.p,cfg.e));
+   bgm(boss?'boss':rival?'rival':'battle');
+   if(boss){await sejuIntro()}
+   else await preLines();
+   alive();
+   B.busy=false;await say(cfg.mode==='story'?`${C[cfg.p].n}은(는) 무엇을 할까? (스토리 모드)`:`${C[cfg.p].n}은(는) 무엇을 할까?`,0);menuHTML('main');
+  }catch(e){if(e!=='dead')console.error(e)}
+ });
+}
+const alive=()=>{if(!B||B.dead)throw'dead'};
+function redraw(s,pose){const f=B[s];f.pose=pose||f.pose;const c=$('#c'+s);if(!c)return;drawSprite(c,f.id,f.pose,{bald:f.bald>0,sweat:f.pose==='bow',doc:!!f.doc});
+ const w=$('#f'+s);if(w){w.style.setProperty('--ac',C[f.id].col);$('#c'+s).classList.toggle('idle',f.pose!=='lose')}}
+function hud(s){
+ const f=B[s],h=$('#h'+s);if(!h)return;
+ const chips=[];
+ if(f.id==='seju')chips.push('아우라 피해 -90%');
+ if(f.stun>0)chips.push(`행동불가 ${f.stun}턴`);
+ if(f.weak)chips.push(`공격력 -${Math.round(f.weak.pct*100)}% (${f.weak.left}회)`);
+ if(f.bald>0)chips.push(`삭발 ${f.bald}턴`);
+ if(f.pose==='bow')chips.push('기가 죽음');
+ h.innerHTML=`<div class="nm"><span>${C[f.id].n}</span><span class="sub">Lv.${C[f.id].lv}</span></div>
+  ${bar('',Math.max(0,f.hp/f.max*100))}<div class="nums"><span>HP</span><span>${Math.max(0,Math.ceil(f.hp))}/${f.max}</span></div>
+  ${bar('sp',f.sp/f.smax*100)}<div class="nums"><span>SP</span><span>${f.sp}/${f.smax}</span></div><div class="chips">${chips.map(c=>`<span class="chip">${c}</span>`).join('')}</div>`;
+}
+async function say(t,ms){const m=$('#msg');if(m)m.textContent=t;await sleep(ms==null?1000:ms);alive()}
+function menuHTML(kind){
+ const m=$('#menu');if(!m)return;
+ if(kind===''){m.innerHTML='';return}
+ if(kind==='main'){
+  m.className='box menu';
+  m.innerHTML=`<button class="btn" data-a="b_atk">공격<small>평타 ${BALANCE.atk}</small></button><button class="btn" data-a="b_skl">스킬<small>확률·SP 확인</small></button><button class="btn" data-a="b_rest">휴식<small>SP +${BALANCE.rest}</small></button><button class="btn red" data-a="b_ff">기권<small>패배 처리</small></button>`;
+ }else if(kind==='skills'){
+  const f=B.P;m.className='box menu skills';
+  m.innerHTML=C[f.id].skills.filter(s=>!s.passive).map(s=>`<button class="btn" data-a="b_use" data-id="${s.id}" ${f.sp<s.sp?'disabled':''}><span>${s.n}</span><small>${Math.round(s.p*100)}% · SP ${s.sp}${s.dmg?' · '+s.dmg:''}</small></button>`).join('')+`<button class="btn" data-a="b_back">← 뒤로</button>`;
+ }
+}
+ACT.b_skl=()=>{if(!B||B.busy)return;menuHTML('skills')};
+ACT.b_back=()=>{if(!B||B.busy)return;menuHTML('main')};
+ACT.b_atk=()=>playerAct('attack');
+ACT.b_rest=()=>playerAct('rest');
+ACT.b_ff=()=>playerAct('forfeit');
+ACT.b_use=d=>playerAct('skill',C[B.P.id].skills.find(s=>s.id===d.id));
+async function playerAct(type,sk){
+ if(!B||B.busy||B.ended)return;B.busy=true;menuHTML('');const my=B;
+ try{
+  if(type==='forfeit'){await say(`${C[B.P.id].n}은(는) 기권했다...`,1000);return endBattle('E',{ff:true})}
+  await doAction('P',type,sk);
+  if(!B.ended){await doAction('E',...aiPick(B.E));}
+  if(!B.ended){
+   B.turn++;B.st.turns++;
+   ['P','E'].forEach(s=>{if(B[s].bald>0){B[s].bald--;if(B[s].bald===0)redraw(s)}hud(s)});
+   B.busy=false;await say(`${C[B.P.id].n}은(는) 무엇을 할까?`,0);menuHTML('main');
+  }
+ }catch(e){if(e!=='dead')console.error(e)}
+}
+function aiPick(f){
+ const aff=C[f.id].skills.filter(s=>!s.passive&&f.sp>=s.sp);
+ if(f.sp<20&&Math.random()<.5)return['rest'];
+ if(aff.length&&Math.random()<.65)return['skill',rnd(aff)];
+ return['attack'];
+}
+function other(s){return s==='P'?'E':'P'}
+function fxEl(html,css){const d=document.createElement('div');d.innerHTML=html;const e=d.firstElementChild;if(css)e.style.cssText+=css;$('#fx').appendChild(e);hydrate(e);return e}
+async function banner(t,col){const b=document.createElement('div');b.className='banner';b.textContent=t;b.style.setProperty('--bc',col||'#fff');$('#arena').appendChild(b);setTimeout(()=>b.remove(),1300)}
+function shake(){const a=$('#arena');if(!a)return;a.classList.remove('shake');void a.offsetWidth;a.classList.add('shake')}
+async function fcls(side,cls,ms){const e=$('#f'+side);if(!e)return;e.classList.remove(cls);void e.offsetWidth;e.classList.add(cls);await sleep(ms);const x=$('#f'+side);x&&x.classList.remove(cls);alive()}
+function floatTxt(side,txt,cls){const e=$('#f'+side);if(!e)return;const d=document.createElement('div');d.className='dmg '+(cls||'');d.textContent=txt;d.style.left=(20+Math.random()*30)+'%';e.appendChild(d);setTimeout(()=>d.remove(),1000)}
+function calc(att,def,base){
+ let d=base;
+ if(att.id==='min'&&['choi','jeon'].includes(def.id))d*=BALANCE.minVsLow;
+ if(def.id==='min'&&['choi','jeon'].includes(att.id))d*=BALANCE.lowVsMin;
+ if(att.weak)d*=(1-att.weak.pct);
+ if(def.id==='seju')d*=(1-BALANCE.auraCut);
+ return Math.max(1,Math.round(d));
+}
+async function strike(side,base,o){
+ o=o||{};const att=B[side],def=B[other(side)],ds=other(side);
+ const d=calc(att,def,base);
+ def.hp-=d;if(side==='P')B.st.dealt+=d;else B.st.taken+=d;
+ if(B.cfg.noKO&&def.hp<=0){def.hp=1;B.draw=true}
+ if(B.cfg.rig&&def.id==='seju'&&def.hp<=0){def.hp=1;B.flags.held=true}
+ sfx(d>=100?'big':'hit');floatTxt(ds,String(d));
+ if(!o.quiet){fcls(ds,'hit',450);redraw(ds,'hit');shake()}
+ hud(ds);await sleep(o.wait||520);alive();
+ if(!o.keep)redraw(ds,def.hp<=0?'lose':base_(ds));
+ return d;
+}
+const base_=s=>base(s);
+function consumeWeak(f){if(f.weak){f.weak.left--;if(f.weak.left<=0)f.weak=null}}
+async function doAction(side,type,sk){
+ const me=B[side],foe=B[other(side)],fs=other(side),mn=C[me.id].n,fn=C[foe.id].n;
+ if(me.stun>0){
+  me.stun--;await say(`${mn}은(는) 꼼짝 못한다! (행동불가)`,1000);hud(side);return;
+ }
+ if(type==='rest'){me.sp=Math.min(me.smax,me.sp+BALANCE.rest);sfx('heal');floatTxt(side,'SP+'+BALANCE.rest,'heal');hud(side);await say(`${mn}은(는) 숨을 고르며 휴식했다. (SP +${BALANCE.rest})`,1000);return}
+ if(type==='attack'){
+  await say(`${mn}의 공격!`,350);await fcls(side,'lunge',500);redraw(side,'atk');
+  await strike(side,BALANCE.atk);consumeWeak(me);redraw(side,base(side));hud(side);
+  if(foe.hp<=0||B.draw||B.flags.held)await endCheck();return;
+ }
+ // skill
+ me.sp-=sk.sp;hud(side);
+ B.st.use[me.id+sk.id]=(B.st.use[me.id+sk.id]||0)+1;
+ await say(`${mn}의 ${sk.n}!`,500);
+ const okRoll=Math.random()<sk.p;
+ if(!okRoll){sfx('fail');await say(`그러나 ${sk.n}은(는) 실패했다...`,950);
+  if(sk.id==='gaoo'){await gaooFail(side)}
+  return}
+ B.st.ok[me.id+sk.id]=(B.st.ok[me.id+sk.id]||0)+1;
+ sfx('ok');
+ const col=C[me.id].col;
+ const A=$('#f'+side);A&&A.style.setProperty('--ac',col);
+ await SKILLFX[sk.id](side,me,foe,sk);
+ await endCheck();
+}
+async function endCheck(){
+ if(B.ended)return;
+ if(B.flags.held){await say('서세준은 쓰러지지 않았다! 한 걸음 내딛자 도전자의 기가 완전히 꺾였다...',1800);hud('E');return endBattle('E')}
+ if(B.draw)return endBattle('draw');
+ if(B.P.hp<=0)return endBattle('E');
+ if(B.E.hp<=0)return endBattle('P');
+}
+async function gaooFail(side){
+ const me=B[side];me.hp-=40;sfx('hit');floatTxt(side,'-40','self');hud(side);redraw(side,'lose');
+ await say('수치심에 빠진 병국은 스스로 40 피해를 입었다!',1200);redraw(side,base(side));
+ if(me.hp<=0){if(side==='P'&&me.id==='choi')unlock('shame');}
+ await endCheck();
+}
+const SKILLFX={
+ async road(s,me,foe){
+  await banner('로드킬!',C[me.id].col);
+  const car=fxEl(`<div class="car">${sp('seju','idle').replace('canvas','canvas hidden')}</div>`);
+  car.innerHTML='';const c=document.createElement('canvas');c.width=48;c.height=24;drawCar(c);car.appendChild(c);
+  if(s==='E'){car.style.left='auto';car.style.right='-30%';car.style.transition='right .65s ease-in';car.querySelector('canvas').style.transform='scaleX(-1)'}
+  await sleep(30);if(s==='E')car.style.right='60%';else car.style.left='60%';
+  await sleep(650);car.remove();fcls(other(s),'fly',1000);await strike(s,100,{wait:900,keep:true});redraw(other(s),base_(other(s)));
+ },
+ async suple(s,me,foe){
+  await banner('수플렉스!!',C[me.id].col);redraw(s,'skill');
+  fcls(other(s),'suplex',1100);await sleep(850);shake();await strike(s,200,{wait:500,quiet:true,keep:true});redraw(other(s),base_(other(s)));redraw(s,base(s));
+ },
+ async pants(s,me,foe){
+  await banner('빨간 팬티!',C[me.id].col);await fcls(s,'lunge',500);await strike(s,50);
+  foe.weak={pct:.6,left:1};hud(other(s));await say(`${C[foe.id].n}의 다음 공격 데미지가 60% 감소한다!`,1100);
+ },
+ async clip(s,me,foe){
+  await banner('바리깡!',C[me.id].col);await fcls(s,'lunge',500);await strike(s,50);
+  foe.weak={pct:.8,left:1};foe.bald=BALANCE.baldTurns;redraw(other(s));hud(other(s));
+  if(s==='P'&&me.id==='bae')unlock('army');
+  await say(`${C[foe.id].n}의 머리가 밀렸다! 다음 공격 데미지 80% 감소!`,1200);
+ },
+ async dog(s,me,foe){
+  await banner('용티즈!',C[me.id].col);
+  const fe=$('#f'+other(s)),ar=$('#arena');const r=fe.getBoundingClientRect(),a=ar.getBoundingClientRect();
+  const d=fxEl(`<div class="dog"><canvas width="24" height="20"></canvas></div>`);drawDog(d.querySelector('canvas'));
+  d.style.left=(r.left-a.left+r.width*.3)+'px';await sleep(30);d.style.top=(r.top-a.top-10)+'px';await sleep(480);d.remove();
+  await strike(s,80);
+ },
+ async love(s,me,foe){
+  await banner('고백하기',C[me.id].col);
+  if(foe.id==='seju'){await say('서세준에게는 고백이 통하지 않는다!',1200);await say('“…뭐라고?” 이용호는 얼어붙었다.',1000);return}
+  for(let i=0;i<9;i++){fxEl(`<div class="heart">♥</div>`,`left:${20+Math.random()*60}%;top:${30+Math.random()*40}%`)}
+  sfx('ok');await say(`“${C[me.id].n}: 나 너한테 할 말 있는데...”`,1200);
+  await say(`${C[foe.id].n}은(는) 당황해서 전투 화면 밖으로 도망갔다!`,500);
+  const fe=$('#f'+other(s));fe.classList.add('flee');await sleep(1000);
+  B.flags.gobaek=s;foe.hp=0;
+  endBattle(s,{forfeit:true});
+ },
+ async hair(s,me,foe){
+  await banner('털 속박!',C[me.id].col);
+  const fe=$('#f'+other(s)),ar=$('#arena');const r=fe.getBoundingClientRect(),a=ar.getBoundingClientRect();
+  for(let i=0;i<6;i++){const sx=r.left-a.left+r.width/2,sy=r.top-a.top+r.height*(.2+i*.12);
+   fxEl(`<div class="strand"></div>`,`left:${sx-r.width*.7}px;top:${sy}px;--w:${r.width*1.4}px;transform:rotate(${(i%2?4:-4)}deg)`)}
+  await sleep(500);await strike(s,30);foe.stun=2;hud(other(s));await say(`${C[foe.id].n}의 공격이 2턴간 무력화된다!`,1100);
+ },
+ async gaoo(s,me,foe){
+  await banner('패왕색 병국!!',C[me.id].col);
+  const A=$('#f'+s);A.classList.add('aura');redraw(s,'skill');await sleep(700);
+  await fcls(s,'lunge',500);await strike(s,80);A.classList.remove('aura');redraw(s,base(s));
+  if(s==='P'&&me.id==='choi')unlock('gaoo');
+ },
+ async ignore(s,me,foe){
+  await banner('무시하기',C[me.id].col);
+  await say('“응, 어쩌라고.”',900);foe.stun=2;redraw(other(s),'down');redraw(other(s),base_(other(s)));hud(other(s));
+  await say(`${C[foe.id].n}의 스킬이 무효화되고 2턴간 행동할 수 없다!`,1100);
+ },
+ async ret(s,me,foe){
+  await banner('민박사 모드',C[me.id].col);
+  fxEl(`<div class="redflash"></div>`);redraw(s,'skill');
+  const A=$('#f'+s);A.classList.add('aura');A.style.setProperty('--ac','#ff1133');
+  me.doc=true;redraw(s,'skill');await say('“자, 지금부터 박사 모드다.”',1000);
+  if(foe.id==='seju')await say('...하지만 서세준 앞에서는 민박사도 얌전하다.',1000);
+  await fcls(s,'lunge',500);await strike(s,50);A.classList.remove('aura');me.doc=false;redraw(s,base(s));
+  if(s==='P'&&me.id==='min')unlock('ret');
+ },
+ async phone(s,me,foe){
+  await banner('폰팔이!',C[me.id].col);
+  const fa=$('#f'+s),fe=$('#f'+other(s)),ar=$('#arena').getBoundingClientRect();
+  for(let i=0;i<3;i++){
+   const a=fa.getBoundingClientRect(),e=fe.getBoundingClientRect();
+   const p=fxEl(`<div class="proj"><canvas width="6" height="10"></canvas></div>`);const cv=p.querySelector('canvas');const cx=cv.getContext('2d');cx.fillStyle='#15151c';cx.fillRect(0,0,6,10);cx.fillStyle='#6ac8ff';cx.fillRect(1,1,4,8);
+   p.style.left=(a.left-ar.left+a.width/2)+'px';p.style.top=(a.top-ar.top+a.height/3)+'px';
+   await sleep(20);p.style.left=(e.left-ar.left+e.width/2)+'px';p.style.top=(e.top-ar.top+e.height/3)+'px';p.style.transform='rotate(540deg)';
+   await sleep(360);p.remove();await strike(s,10,{wait:300,keep:true});
+  }
+  redraw(other(s),B[other(s)].hp<=0?'lose':base_(other(s)));
+ },
+ async body(s,me,foe){
+  await banner('몸통박치기!',C[me.id].col);
+  await fcls(s,'lunge',520);fcls(other(s),'knock',700);await strike(s,30);
+ }
+};
+function drawCar(c){
+ const x=c.getContext('2d'),R=(a,b,w,h,col)=>{x.fillStyle=col;x.fillRect(a,b,w,h)};
+ R(2,12,44,8,'#d8dde8');R(10,5,26,8,'#d8dde8');R(13,6,9,6,'#79b8ff');R(24,6,10,6,'#79b8ff');R(2,14,44,2,'#aab0c4');
+ R(44,13,3,3,'#ffe27a');R(1,13,2,3,'#ff4455');R(8,18,9,6,'#111');R(31,18,9,6,'#111');R(11,20,3,3,'#888');R(34,20,3,3,'#888');
+}
+function drawDog(c){
+ const x=c.getContext('2d'),R=(a,b,w,h,col)=>{x.fillStyle=col;x.fillRect(a,b,w,h)};
+ R(4,6,16,12,'#fff');R(2,8,20,8,'#fff');R(6,2,12,6,'#f4f0ea');R(7,8,2,2,'#111');R(15,8,2,2,'#111');R(11,11,3,2,'#111');R(5,16,3,4,'#f4f0ea');R(16,16,3,4,'#f4f0ea');R(0,4,4,6,'#f4f0ea');R(20,4,4,6,'#f4f0ea');
+}
+async function vsScreen(title){
+ return new Promise(res=>{
+  const ar=$('#arena');const v=document.createElement('div');v.className='vs';
+  v.innerHTML=`<div class="tt">${title}</div><div class="pair">${sp(B.cfg.p,'ready')}<div class="v">VS</div>${sp(B.cfg.e,'ready','class="f"')}</div><div class="nms">${C[B.cfg.p].n} <span class="sub">vs</span> ${C[B.cfg.e].n}</div><div class="sub">탭하면 시작</div>`;
+  ar.appendChild(v);hydrate(v);const key=B;sfx('big');
+  let done=false;const fin=()=>{if(done)return;done=true;v.remove();res()};
+  v.onclick=fin;setTimeout(fin,2600);
+ });
+}
+async function sejuIntro(){
+ const ar=$('#arena');ar.classList.add('dark');
+ const sd=B.P.id==='seju'?'P':'E',od=other(sd);
+ await say('…화면이 어두워졌다.',900);
+ ar.classList.remove('dark');$('#f'+sd).classList.add('aura');$('#f'+sd).style.setProperty('--ac','#ffc933');
+ sfx('boom');shake();banner('CHAMPION',C.seju.col);
+ await say('챔피언 서세준이 등장했다!',1300);
+ shake();redraw(od,'bow');hud(od);addTo('bow',B[od].id);if(S.bow.length>=5)unlock('floor');
+ await say('상대가 땅바닥을 바라보기 시작했다!',1100);
+ await say('서세준의 아우라가 발동되었다!',1100);
+ await say('상대의 기가 완전히 죽었다!',1100);
+ $('#f'+sd).classList.remove('aura');hud('P');hud('E');
+}
+async function preLines(){
+ const a=B.cfg.p,b=B.cfg.e;
+ const has=(x,y)=>(a===x&&b===y)||(a===y&&b===x);
+ if(has('min','choi')||has('min','jeon')){
+  const lo=a==='min'?b:a;redraw(a==='min'?other('P'):'P');
+  const loSide=a==='min'?'E':'P';redraw(loSide,'bow');hud(loSide);
+  await say(`“내가 군대 갔다 와서 착해진 거지.” — 민건희`,1200);await say(`${C[lo].n}은(는) 긴장해서 식은땀을 흘린다...`,1100);redraw(loSide,'idle');hud(loSide);
+ }else if(has('choi','jeon')){
+  const pj=a==='jeon'?'P':'E',pc=other(pj);
+  redraw(pj,'taunt');redraw(pc,'taunt');
+  await say('“병국이는 내가 이기지.” — 전준호',1200);await say('“내가 너한테 질 것 같냐?” — 최병국',1200);
+  redraw('P','idle');redraw('E','idle');
+ }else if(has('bae','yong')){await say('“선을 넘네?” — 배준영',1000);await say('“잠깐만, 진지하게 들어봐.” — 이용호',1100)}
+ else{const pl=C[a].quotes[0];await say(`“${pl}” — ${C[a].n}`,1000)}
+}
+async function endBattle(winner,o){
+ o=o||{};if(B.ended)return;B.ended=true;
+ const my=B;
+ const wsd=winner==='draw'?null:winner;
+ if(wsd){redraw(wsd,'win');redraw(other(wsd),'lose')}
+ hud('P');hud('E');
+ await sleep(500);
+ if(winner==='draw'){await say('승부가 나지 않는다! 두 사람 모두 쓰러지지 않는다!',1500)}
+ else{banner(winner==='P'?'WIN!':'LOSE...',winner==='P'?'#ffc933':'#ff4466');sfx(winner==='P'?'win':'lose');await say(`${C[B[wsd].id].n}의 승리!`,1500)}
+ // achievements
+ const p=B.P.id,e=B.E.id;
+ if(winner==='P'&&p==='seju'){addTo('beat',e);if(IDS.filter(i=>i!=='seju').every(i=>S.beat.includes(i)))unlock('abs')}
+ if(winner==='P'&&B.flags.gobaek==='P'&&p==='yong')unlock('rom');
+ if(p==='choi'&&e==='jeon'||p==='jeon'&&e==='choi'){if(!o.ff)unlock('rival')}
+ if(winner==='draw'&&((p==='bae'&&e==='yong')||(p==='yong'&&e==='bae')))unlock('bday');
+ B.res({winner,draw:winner==='draw',win:winner==='P',stats:B.st,ff:!!o.ff});
+}
+
+/* ================= RESULT ================= */
+function resultScreen(cfg,r){
+ return new Promise(res=>{
+  bgm('main');
+  const w=r.draw?'DRAW':r.win?'VICTORY':'DEFEAT';
+  const col=r.draw?'var(--gold)':r.win?'var(--green)':'var(--red)';
+  const c=cfg.p,pose=r.draw?'taunt':r.win?'win':'lose';
+  const used=Object.entries(r.stats.use).filter(([k])=>k.startsWith(c)).map(([k,v])=>{const sk=C[c].skills.find(s=>c+s.id===k);return `${sk.n} ${r.stats.ok[k]||0}/${v}회 성공`}).join(' · ')||'사용한 스킬 없음';
+  const story=cfg.mode==='story';
+  $('#stage').innerHTML=`<div class="box reslt"><div class="big hd" style="color:${col}">${w}</div>
+   <div style="margin:6px 0">${sp(c,pose)}</div><div class="hd" style="font-size:24px">${C[c].n}</div>
+   <div class="sub" style="margin:8px 0">턴 ${r.stats.turns+1} · 준 피해 ${r.stats.dealt} · 받은 피해 ${r.stats.taken}${r.ff?' · 기권/고백 종료':''}</div>
+   <div class="sub">${used}</div>
+   ${newAch.length?`<div style="margin-top:10px;color:var(--gold)"><b>획득 업적</b><br>${newAch.map(a=>a.n).join(', ')}</div>`:''}
+   ${r.draw?'<div style="margin-top:10px" class="hd"><span style="font-size:20px;color:var(--gold)">“생일이 더 빠른 쪽이 1위.” 배준영 서열 유지!</span></div>':''}
+   <div class="row" style="justify-content:center;margin-top:16px">
+   ${story?((r.win||r.draw||cfg.boss)?`<button class="btn gold" data-a="rs" data-v="next">다음 ▶</button>`:`<button class="btn gold" data-a="rs" data-v="retry">재도전</button>`)
+   :`<button class="btn gold" data-a="rs" data-v="retry">재대결</button><button class="btn" data-a="rs" data-v="callout">콜아웃 화면</button>`}
+   <button class="btn" data-a="rs" data-v="home">메인</button></div></div>`;
+  hydrate($('#stage'));ACT.rs=d=>res(d.v);
+ });
+}
+
+/* ================= STORY ================= */
+const NCH=7;
+const LADDER=['jeon','choi','min','yong','bae','seju'];
+const PAIRTXT={
+ 'choi-jeon':[{s:'jeon',t:'병국이는 내가 이기지.'},{s:'choi',t:'ㅋㅋ 니가 나를 이긴다고?'}],
+ 'choi-min':[{s:'min',t:'응, 어쩌라고.'},{s:'choi',t:'내가 너한테 질 것 같냐?'}],
+ 'jeon-min':[{s:'min',t:'자, 민박사 모드 들어간다.'},{s:'jeon',t:'…형, 살살 해주세요.',pose:'bow'}],
+ 'bae-yong':[{s:'bae',t:'선을 넘네?'},{s:'yong',t:'잠깐만, 진지하게 들어봐.'}],
+ 'bae-min':[{s:'bae',t:'머리 한번 밀어줄까?'},{s:'min',t:'응, 어쩌라고.'}],
+ 'min-yong':[{s:'yong',t:'나 너한테 할 말 있는데.'},{s:'min',t:'응, 어쩌라고.'}],
+ 'choi-yong':[{s:'yong',t:'나 너한테 할 말 있는데.'},{s:'choi',t:'내가 너한테 질 것 같냐?'}],
+ 'bae-choi':[{s:'bae',t:'머리 한번 밀어줄까?'},{s:'choi',t:'여러분들 죄송합니다.'}],
+ 'bae-jeon':[{s:'bae',t:'선을 넘네?'},{s:'jeon',t:'휴대폰 바꿀 때 안 됐어?'}],
+ 'jeon-yong':[{s:'yong',t:'잠깐만, 진지하게 들어봐.'},{s:'jeon',t:'휴대폰 바꿀 때 안 됐어?'}]
+};
+function pairScene(me,e){
+ const k=[me,e].sort().join('-');
+ let lines=PAIRTXT[k];
+ if(me==='seju'||e==='seju'){
+  lines=[{s:'seju',t:'너 지금 뭐라고 했냐?'},{t:'서세준이 팔짱을 끼고 서 있다. 상대는 눈을 마주치지 못한다.'}];
+ }
+ if(!lines)lines=[{t:`${C[e].n}이(가) 앞을 가로막았다.`}];
+ return {t:'scene',stage:[me,e],lines:[{t:matchTitle(me,e)}].concat(lines)};
+}
+function battleStep(me,e){
+ const bu=[me,e].sort().join('-')==='bae-yong';
+ const boss=e==='seju'&&me!=='seju';
+ return [pairScene(me,e),{t:'battle',cfg:{p:me,e,mode:'story',noKO:bu,rig:boss,boss}}];
+}
+function chapters(me){
+ const opp=LADDER.filter(i=>i!==me),n=opp.length;
+ const mid=opp.slice(1,n-1),k=Math.ceil(mid.length/2);
+ const grp=[[opp[0]],mid.slice(0,k),mid.slice(k),[opp[n-1]]];
+ const bs=g=>g.flatMap(e=>battleStep(me,e));
+ const six=['seju','bae','yong','choi','min','jeon'];
+ const ttl=(g,d)=>g.length?matchTitle(me,g[0]):d;
+ return [
+ {no:'CHAPTER 00',t:'방영과의 탄생',steps:[{t:'scene',stage:six,lines:[
+   {t:'충청대학교 방송영상콘텐츠과, 줄여서 방영과. 서로 다른 나이와 성격의 여섯 남자가 처음 만났다.'},
+   {t:'1997년생 서세준. 압도적인 피지컬과 카리스마로 모두의 리더가 되었다.'},
+   {s:'seju',t:'왜 다들 바닥만 보고 있냐?'},
+   {t:'2000년생 배준영과 이용호는 같은 고등학교 출신. 전투력은 비슷하지만 생일이 빠른 배준영이 서열 1위다.'},
+   {t:'2003년생 최병국과 민건희, 그리고 2004년생 막내 전준호가 뒤를 잇는다. 하지만 이 서열이 실제 전투력은 아니었다.'},
+   {t:`이제 ${C[me].n}의 이야기가 시작된다.`}]}]},
+ {no:'CHAPTER 01',t:'여포의 귀환',steps:[{t:'scene',stage:['min','jeon','choi'],lines:[
+   {t:'군 복무 이전, 민건희는 방영과의 무법자였다.'},
+   {s:'min',t:'내가 군대 갔다 와서 착해진 거지.'},
+   {s:'jeon',t:'…형, 저 그때 일 아직도 기억나요.',pose:'bow'},
+   {s:'min',t:'자, 민박사 모드 들어간다.',flash:1},
+   {t:'착해진 줄 알았던 민건희는 완전히 사라지지 않았다.'}]}]},
+ {no:'CHAPTER 02',t:'병국의 반란',steps:[{t:'scene',stage:['choi','seju','yong'],lines:[
+   {s:'choi',t:'내가 너한테 질 것 같냐?'},
+   {t:'최병국이 상위 서열에게 반기를 들고 잠수를 탔다. 방영과 단체방은 조용해졌다.'},
+   {t:me==='choi'?'긴급 방출 심의가 열렸다. 반성문을 써야 한다.':'최병국은 결국 반성문을 쓰고 돌아왔다.'}]}].concat(me==='choi'?[{t:'expel'}]:[])},
+ {no:'CHAPTER 03',t:ttl(grp[0],'첫 번째 상대'),steps:bs(grp[0])},
+ {no:'CHAPTER 04',t:ttl(grp[1],'두 번째 상대'),steps:bs(grp[1])},
+ {no:'CHAPTER 05',t:ttl(grp[2],'세 번째 상대'),steps:bs(grp[2])},
+ {no:'FINAL CHAPTER',t:'넘을 수 없는 벽',steps:[{t:'scene',stage:six,bowAll:1,lines:[
+   {s:'seju',t:'그냥 너네끼리 싸워서 정해.'},
+   {t:'서세준이 등장하자 나머지는 모두 고개를 숙이고 땅바닥만 바라본다.'}]}].concat(bs(grp[3]),[{t:'ending'}])}
+ ].map(c=>{c.steps=c.steps.filter(Boolean);return c});
+}
+const STORY={me:'seju'};
+SCREENS.story=()=>{
+ bgm('main');const me=STORY.me,CHS=chapters(me),got=S.storyBy[me]||0;
+ $('#stage').innerHTML=`<div class="topbar"><h2 class="hd" style="margin:0">스토리 모드 <span class="sub" style="color:${C[me].col}">${C[me].n}</span></h2><div class="row"><button class="btn" data-a="sel2">캐릭터 변경</button><button class="btn" data-a="home">메인으로</button></div></div>
+ <div class="row" style="margin-bottom:8px"><div style="width:70px">${sp(me,'idle')}</div><div class="sub grow">${C[me].n}(으)로 방영과의 서열을 올라가 보세요. 챕터는 순서대로 열립니다.</div></div>
+ ${CHS.map((c,i)=>`<button class="btn ch" data-a="chap" data-i="${i}" ${i>got?'disabled':''}><span class="no">${c.no}</span><span class="grow" style="text-align:left">${c.t}</span><span class="sub">${i<got?'클리어':i===got?'NEW':'잠김'}</span></button>`).join('')}`;
+};
+ACT.sel2=()=>go('pick',{mode:'story',sel:STORY.me});
+ACT.sstart=d=>{STORY.me=d.id;go('story')};
+ACT.chap=async d=>{
+ const me=STORY.me,i=+d.i,ch=chapters(me)[i];
+ for(const st of ch.steps){
+  if(st.t==='scene')await scene(st);
+  else if(st.t==='expel'){const ok=await expelEvent('choi','seju');if(ok===false)return}
+  else if(st.t==='battle'){
+   for(;;){
+    const r=await startBattle(st.cfg);const a=await resultScreen(st.cfg,r);
+    if(a==='home')return go('main');
+    if(a==='retry')continue;
+    break;
+   }
+  }else if(st.t==='ending'){
+   S.storyBy[me]=NCH;if(S.story<NCH)S.story=NCH;save();
+   return go('ending');
+  }
+ }
+ if((S.storyBy[me]||0)<i+1){S.storyBy[me]=i+1;save()}
+ go('story');
+};
+function scene(st){
+ return new Promise(res=>{
+  curScreen='scene';B&&(B.dead=true);
+  const hasS=st.stage.includes('seju');
+  const arenaBg=`style="background-image:url(${bgURL()})"`;
+  $('#stage').innerHTML=`<div class="scene bgpix" id="sc" ${arenaBg}>${st.stage.map(i=>sp(i,'idle',`id="s_${i}"`)).join('')}</div>
+   <div class="box vn" id="vn"><div class="who" id="who"></div><div class="tx" id="tx"></div><div class="nx">▼ TAP</div></div>`;
+  hydrate($('#stage'));
+  if(hasS)bgm('boss');else bgm('main');
+  let i=0;
+  const show=()=>{
+   const l=st.lines[i];if(!l){return res()}
+   const who=l.s?C[l.s].n:'';$('#who').textContent=who;
+   $('#tx').className='tx'+(l.s?'':' nar');$('#tx').textContent=l.s?`“${l.t}”`:l.t;
+   st.stage.forEach(id=>{
+    const cv=$('#s_'+id);let pose='idle';
+    if(hasS&&id!=='seju'&&(l.s==='seju'||st.bowAll||true))pose='bow';
+    if(l.pose&&id===l.s)pose=l.pose;
+    if(l.s===id&&pose==='idle')pose='taunt';
+    drawSprite(cv,id,pose,{});
+    cv.className=l.s?(l.s===id?'talk':'dim'):'';
+   });
+   $('#sc').classList.toggle('red',!!l.flash);
+   if(l.flash){sfx('boom')}else sfx('click');
+   if(hasS&&(i===0||st.bowAll)){st.stage.filter(x=>x!=='seju').forEach(x=>addTo('bow',x));if(S.bow.length>=5)unlock('floor')}
+   i++;
+  };
+  $('#vn').onclick=show;show();
+ });
+}
+SCREENS.ending=()=>{
+ bgm('main');
+ const rows=STORY_FINAL.map((id,i)=>`<div class="rank" ${colStyle(id)}><span class="p">${i===0?'CHAMPION':'RANK '+i}</span>${sp(id,i===0?'win':'idle')}<b class="hd" style="font-size:20px">${C[id].n}</b><span class="sub grow" style="text-align:right">${C[id].title}</span></div>`).join('');
+ $('#stage').innerHTML=`<div class="box reslt"><div class="px" style="color:var(--gold);font-size:11px">THE END</div><div class="big hd" style="margin:6px 0">최종 서열 결정</div>${rows}
+  <div class="hd" style="font-size:clamp(18px,4vw,26px);margin:14px 0">“많은 싸움이 있었지만 세준이 형은 여전히 세준이 형이었다.”</div>
+  <div class="row" style="justify-content:center"><button class="btn gold" data-a="rank">서열 랭킹</button><button class="btn" data-a="home">메인으로</button></div></div>`;
+};
+
+/* ================= RANK / ACH / SETTINGS ================= */
+SCREENS.rank=()=>{
+ bgm('main');const done=S.story>=NCH;
+ const list=done?STORY_FINAL:OFFICIAL;
+ $('#stage').innerHTML=`<div class="topbar"><h2 class="hd" style="margin:0">서열 랭킹</h2><button class="btn" data-a="home">메인으로</button></div>
+ <div class="sub" style="margin-bottom:8px">${done?'스토리 모드 최종 서열입니다.':'초기 공식 서열입니다. 스토리 모드를 클리어하면 최종 서열이 확정됩니다.'}</div>
+ ${list.map((id,i)=>`<div class="rank" ${colStyle(id)}><span class="p">${i===0?'CHAMPION':'RANK '+i}</span>${sp(id,'idle')}<div class="grow"><b class="hd" style="font-size:20px">${C[id].n}</b> <span class="sub">${C[id].born}년생</span></div><span class="sub">${done?(id==='min'?'공식 4위 → 실제 3위':id==='choi'?'공식 3위 → 실제 4위':'공식 '+OFFICIAL.indexOf(id)+'위'):C[id].real||'공식 서열'}</span></div>`).join('')}
+ <div class="sub" style="margin-top:10px">공식 서열은 생일 순서일 뿐, 실제 전투력과 다를 수 있습니다.</div>`;
+};
+SCREENS.ach=()=>{
+ bgm('main');
+ $('#stage').innerHTML=`<div class="topbar"><h2 class="hd" style="margin:0">업적 <span class="sub">${Object.keys(S.ach).length}/${ACH.length}</span></h2><button class="btn" data-a="home">메인으로</button></div>
+ <div class="ach">${ACH.map(a=>`<div class="a ${S.ach[a.id]?'on':''}"><b>${S.ach[a.id]?a.n:'???'}</b><div class="sub">${a.d}</div></div>`).join('')}</div>`;
+};
+SCREENS.set=()=>{
+ $('#stage').innerHTML=`<div class="topbar"><h2 class="hd" style="margin:0">설정</h2><button class="btn" data-a="home">메인으로</button></div>
+ <div class="box col"><label for="vb">BGM 음량</label><input type="range" id="vb" min="0" max="1" step=".05" value="${S.set.bgm}">
+ <label for="vs">효과음 음량</label><input type="range" id="vs" min="0" max="1" step=".05" value="${S.set.sfx}">
+ <label class="row"><input type="checkbox" id="mu" ${S.set.mute?'checked':''}> 음소거</label>
+ <button class="btn red" data-a="reset">진행 데이터 초기화</button><div class="sub" id="rs"></div></div>`;
+ $('#vb').oninput=e=>{S.set.bgm=+e.target.value;save();applyVol()};
+ $('#vs').oninput=e=>{S.set.sfx=+e.target.value;save();applyVol();sfx('ok')};
+ $('#mu').onchange=e=>{S.set.mute=e.target.checked;save();applyVol()};
+};
+ACT.reset=(d,b)=>{
+ if(b.dataset.c!=='1'){b.dataset.c='1';b.textContent='한 번 더 누르면 초기화됩니다';return}
+ S.ach={};S.story=0;S.storyBy={};S.ignored=[];S.beat=[];S.bow=[];save();$('#rs').textContent='초기화했습니다.';b.dataset.c='';b.textContent='진행 데이터 초기화';
+};
+
+applyVol();go('main');
+</script>
